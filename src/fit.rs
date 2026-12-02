@@ -19,16 +19,17 @@ static MONO_FONT: &[u8] = include_bytes!("../vendor/rayui/fonts/JuliaMono-Medium
 const VW: f32 = 960.0;
 const MARGIN: f32 = 26.0;
 
-struct Face {
-    face: ttf_parser::Face<'static>,
+struct Face<'a> {
+    face: ttf_parser::Face<'a>,
     /// raylib scales a face so ascender − descender is the pixel size.
     height: f32,
 }
 
-impl Face {
-    fn new(data: &'static [u8]) -> Face {
+impl<'a> Face<'a> {
+    fn new(data: &'a [u8]) -> Self {
         let face = ttf_parser::Face::parse(data, 0).expect("font parses");
-        let height = (face.ascender() - face.descender()) as f32;
+        let metrics = face.tables().hhea;
+        let height = (metrics.ascender - metrics.descender) as f32;
         Face { face, height }
     }
 
@@ -38,15 +39,16 @@ impl Face {
     }
 }
 
-struct Fonts {
-    regular: Face,
-    bold: Face,
-    display: Face,
-    mono: Face,
-    cjk: Face,
+struct Fonts<'a> {
+    regular: Face<'a>,
+    bold: Face<'a>,
+    display: Face<'a>,
+    mono: Face<'a>,
+    cjk: Face<'a>,
+    system_ui: bool,
 }
 
-impl Measure for Fonts {
+impl Measure for Fonts<'_> {
     fn text_width(&mut self, text: &str, size: f32, weight: Weight) -> f32 {
         let latin = match weight {
             Weight::Regular => &self.regular,
@@ -56,20 +58,25 @@ impl Measure for Fonts {
         };
         text.chars()
             .map(|c| {
-                let face = if (c as u32) < 0x2E80 { latin } else { &self.cjk };
-                face.advance(c, size).or_else(|| self.cjk.advance(c, size)).unwrap_or(size * 0.5)
+                let face = if (c as u32) < 0x2E80 || (self.system_ui && weight != Weight::Mono) {
+                    latin
+                } else {
+                    &self.cjk
+                };
+                face.advance(c, size).or_else(|| latin.advance('?', size)).unwrap()
             })
             .sum()
     }
 }
 
-fn fonts() -> Fonts {
+fn fonts() -> Fonts<'static> {
     Fonts {
         regular: Face::new(INTER),
         bold: Face::new(INTER_BOLD),
         display: Face::new(GROTESK),
         mono: Face::new(MONO_FONT),
         cjk: Face::new(DROID),
+        system_ui: false,
     }
 }
 
@@ -159,7 +166,22 @@ fn both(t: &T) -> [&str; 2] {
 
 #[test]
 fn every_string_fits_at_640x480() {
-    let mut m = fonts();
+    check_layout(fonts());
+    if let Some(dir) = std::env::var_os("LW_TEST_FONT_DIR") {
+        let dir = std::path::Path::new(&dir);
+        let regular = std::fs::read(dir.join("GizletSans-Regular.ttf")).unwrap();
+        let bold = std::fs::read(dir.join("GizletSans-Bold.ttf")).unwrap();
+        check_layout(Fonts {
+            regular: Face::new(&regular),
+            bold: Face::new(&bold),
+            display: Face::new(&bold),
+            system_ui: true,
+            ..fonts()
+        });
+    }
+}
+
+fn check_layout(mut m: Fonts<'_>) {
     let mut bad = Vec::new();
     for lang in langs() {
         check_speech(&mut m, &level_sayings(lang), level_left(), &mut bad);
@@ -227,4 +249,7 @@ fn the_measure_matches_monospace_advance() {
     let w = m.text_width("abcdefghij", MONO, Weight::Mono);
     let per = w / 10.0 / MONO;
     assert!((per - crate::views::level::ADVANCE).abs() < 0.05, "JuliaMono advance is {per}");
+    for symbol in " →∀⊢ℕ⟨⟩↔¬∧".chars() {
+        assert_eq!(m.mono.advance(symbol, MONO), m.mono.advance('a', MONO), "{symbol}");
+    }
 }

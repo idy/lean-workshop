@@ -44,6 +44,8 @@ The A/B swap from the Launcher (`GIZLET_SWAP_AB`) is followed. Text is English o
 
 Everything is laid out in [rayui](https://github.com/gizlet/rayui)'s logical units: the screen's short side is 720 units, so 640×480, 1280×720 and 1920×1080 share one layout at their own scale, and wider screens get wider panels. 640×480 is the design target: body text is at least 30 units (20 px there), code 27 (18 px), and code panels hold 34 columns. `src/fit.rs` measures every string with the real font metrics in the space it gets at 640×480 and fails the tests if one does not fit.
 
+Menus, lessons and puzzle text use Gizlet Sans when the Launcher supplies its Regular and Bold faces in `GIZLET_FONT_DIR`. Older runtimes and standalone desktops use the bundled Inter, Space Grotesk and Droid Sans Fallback. Lean code, tactics and goals use JuliaMono in both cases. To check both sets of metrics locally, run `LW_TEST_FONT_DIR=/path/to/runtime/fonts ./scripts/dev.sh test`. Use `GIZLET_FONT_DIR` with `capture` to preview the same Runtime fonts.
+
 ## Performance
 
 The art is drawn with shapes, no textures. Effects (gears, smoke, the Q.E.D. stamp, confetti) are a kind and a start time, drawn from the time since with hashed positions: nothing is simulated or allocated per frame, at most eight run at once, and when they end the app stops redrawing (rayui redraws a still screen once a second). Font atlases are seeded with every string of the current language at start. `RAYUI_PROFILE=1` prints frame and draw times every three seconds; the target is 60 FPS on the R36S, never under 30.
@@ -85,7 +87,7 @@ On Linux the desktop build needs the X11 and GL development packages raylib-sys 
 | `src/app.rs`, `src/views/` | The app's state and its screens |
 | `src/art.rs`, `src/fx.rs` | Kaka, the machines and the map; effects |
 | `src/fit.rs` | The text-fit test |
-| `vendor/rayui` | rayui v0.1.0 with small changes marked "Lean Workshop": a monospaced face, game sounds, `RAYUI_PROFILE`, CJK line breaking |
+| `vendor/rayui` | rayui v0.1.1 with the Lean Workshop additions for JuliaMono, game sounds, `RAYUI_PROFILE` and CJK line breaking |
 | `store/` | The Store's icon, cover, screenshots and about pages |
 
 ## The agreed goal
