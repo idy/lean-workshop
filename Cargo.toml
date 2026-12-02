@@ -1,6 +1,6 @@
 [package]
 name = "lean-workshop"
-version = "0.1.0"
+version = "0.1.1"
 description = "Lean Workshop · 机关工坊: learn Lean 4 by fixing machines, on Gizlet handhelds and desktops"
 edition = "2021"
 license = "MIT"

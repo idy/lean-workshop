@@ -162,7 +162,7 @@ dependencies = [
 
 [[package]]
 name = "lean-workshop"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "rayui",
  "serde",
@@ -262,10 +262,11 @@ dependencies = [
 
 [[package]]
 name = "rayui"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "libc",
  "raylib-sys",
+ "ttf-parser",
 ]
 
 [[package]]
