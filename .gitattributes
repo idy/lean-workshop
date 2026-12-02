@@ -1,0 +1,5 @@
+*.png binary
+*.ttf binary
+*.sh text eol=lf
+scripts/zig-cc text eol=lf
+data/lean.json text eol=lf

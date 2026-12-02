@@ -1,0 +1,9 @@
+/target
+/dist
+/lean/.lake
+/lean/gen
+/shots
+/save
+.DS_Store
+__pycache__/
+/vendor/rayui/target

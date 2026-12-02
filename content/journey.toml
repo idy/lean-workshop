@@ -1,0 +1,407 @@
+# The Journey: stations and levels.
+#
+# `scripts/lean-gen.py` reads this file, asks Lean about every level and writes
+# data/lean.json; the game reads both. Lean code is never translated.
+#
+# Level kinds:
+# - rules, fill, counter: `code` (and the `checks`) have holes `{0}`, `{1}`...
+#   Each hole has `options` (Lean text); Lean checks every combination.
+# - proof: `stmt` is proved with `cards`; Lean explores every state the cards reach.
+#
+# `uses` names snippets (below) that come before the level's code in Lean.
+
+[snippets]
+flip = """
+def press : Bool → Bool
+  | false => true
+  | true  => false"""
+track = """
+inductive Track where
+  | left | right
+  deriving DecidableEq, Repr"""
+switch = """
+def flipSwitch : Track → Track
+  | .left  => .right
+  | .right => .left"""
+both = """
+def both : Bool → Bool → Bool
+  | false, false => false
+  | false, true  => false
+  | true,  false => false
+  | true,  true  => true"""
+dir = """
+inductive Dir where
+  | north | east | south | west
+  deriving DecidableEq, Repr"""
+turn_right = """
+def turnRight : Dir → Dir
+  | .north => .east
+  | .east  => .south
+  | .south => .west
+  | .west  => .north"""
+four_rights = """
+theorem four_rights (d : Dir) :
+    turnRight (turnRight (turnRight (turnRight d))) = d := by
+  cases d <;> rfl"""
+turn_left = """
+def turnLeft : Dir → Dir
+  | .north => .west
+  | .east  => .north
+  | .south => .east
+  | .west  => .south"""
+left_right = """
+theorem left_right (d : Dir) : turnLeft (turnRight d) = d := by
+  cases d <;> rfl"""
+u_turn = """
+def uTurn (d : Dir) : Dir := turnRight (turnRight d)"""
+
+[[stations]]
+id = "lamp"
+name = { en = "Lamp Room", zh = "灯房" }
+blurb = { en = "True or false, on or off: Bool, functions and cases.", zh = "亮或灭，真或假：Bool、函数和分情况。" }
+
+[[stations]]
+id = "robot"
+name = { en = "Robot Shop", zh = "机器人车间" }
+blurb = { en = "Your own types, functions that work together, and lemmas.", zh = "自己的类型、组合起来的函数，还有引理。" }
+
+# ── Lamp Room ─────────────────────────────────────────────────────────────
+
+[[levels]]
+id = "lamp-fix"
+station = "lamp"
+kind = "rules"
+machine = "lamp"
+title = { en = "Fix the Lamp", zh = "修灯" }
+brief = { en = "Pressing an off lamp turns it on. Pressing an on lamp… keeps it on! Fix the rule card that is wrong.", zh = "灯灭时按一下会亮，可灯亮时再按，它还是亮着。把写错的那张规则卡改对。" }
+lesson = { en = "A function is a set of rule cards: one answer for each input.", zh = "函数就是一叠规则卡：每种输入，对应一个答案。" }
+code = """
+def press : Bool → Bool
+  | false => {0}
+  | true  => {1}"""
+holes = [
+  { options = ["true", "false"], start = 0, label = "off" },
+  { options = ["true", "false"], start = 0, label = "on" },
+]
+checks = [
+  { lean = "press false = true", by = "rfl", say = { en = "An off lamp turns on", zh = "灭的灯按一下会亮" } },
+  { lean = "press true = false", by = "rfl", say = { en = "An on lamp turns off", zh = "亮的灯按一下会灭" } },
+]
+hints = [
+  { en = "Press Y a few times and watch what happens when the lamp is already on.", zh = "按 Y 试几下，看看灯本来就亮时会怎样。" },
+  { en = "The second card says what happens to an ON lamp.", zh = "第二张卡管的是「灯亮着」的时候。" },
+  { en = "Change the second card to false (off), then let Lean check.", zh = "把第二张卡改成 false（灭），再让 Lean 检查。" },
+]
+par = 1
+
+[[levels]]
+id = "lamp-hood"
+station = "lamp"
+kind = "proof"
+machine = "lamp"
+uses = ["flip"]
+title = { en = "Under the Hood", zh = "灯罩" }
+brief = { en = "The hood hides the lamp. Can you promise that two presses always bring it back? Prove it for every b.", zh = "灯罩盖住了灯，看不见它原来亮不亮。按两下，一定能恢复原样吗？对所有的 b 证明它。" }
+lesson = { en = "cases splits a Bool into its two possible values. Check both and you have checked them all.", zh = "cases 把 Bool 拆成两种可能。两种都检查过，就等于检查了全部。" }
+header = """
+theorem flip_twice (b : Bool) :
+    press (press b) = b := by"""
+stmt = "∀ (b : Bool), press (press b) = b"
+intros = 1
+cards = ["rfl", "decide", "cases b", "all_goals rfl"]
+lemma = "flip_twice"
+hints = [
+  { en = "rfl can't see through b: nobody knows if b is true or false.", zh = "rfl 看不穿 b：谁也不知道 b 是 true 还是 false。" },
+  { en = "Split b into its two cases first.", zh = "先把 b 拆成两种情况。" },
+  { en = "cases b, then rfl for each case (or all_goals rfl at once).", zh = "先用 cases b，再对每种情况用 rfl（或者一次 all_goals rfl）。" },
+]
+par = 2
+
+[[levels]]
+id = "switch-fill"
+station = "lamp"
+kind = "fill"
+machine = "track"
+uses = ["track"]
+title = { en = "The Railway Switch", zh = "道岔" }
+brief = { en = "A switch sends the train left or right. Pulling it should send the train the other way. One piece of code is missing.", zh = "道岔把火车送往左边或右边，扳一下就该换到另一边。代码里缺了一块。" }
+lesson = { en = "Lean checks types: a Track can only be .left or .right.", zh = "Lean 会检查类型：Track 只能是 .left 或 .right。" }
+code = """
+def flipSwitch : Track → Track
+  | .left  => .right
+  | .right => {0}"""
+holes = [
+  { options = [".left", ".right", "true", ".up"], start = -1 },
+]
+checks = [
+  { lean = "flipSwitch .left = .right", by = "rfl", say = { en = "From the left, it goes right", zh = "从左边扳到右边" } },
+  { lean = "flipSwitch .right = .left", by = "rfl", say = { en = "From the right, it goes left", zh = "从右边扳到左边" } },
+  { lean = "∀ t, flipSwitch (flipSwitch t) = t", by = "intro t; cases t <;> rfl", say = { en = "Two pulls bring it back", zh = "扳两下回到原处" } },
+]
+hints = [
+  { en = "Try a piece and read what Lean says.", zh = "随便放一块，看看 Lean 怎么说。" },
+  { en = "true is a Bool, not a Track. And a Track has no .up.", zh = "true 是 Bool，不是 Track。Track 里也没有 .up。" },
+  { en = "From the right, the train should go left: .left.", zh = "从右边扳，火车该去左边：.left。" },
+]
+par = 1
+
+[[levels]]
+id = "gate-rules"
+station = "lamp"
+kind = "rules"
+machine = "gate"
+title = { en = "The Double Gate", zh = "双开关大门" }
+brief = { en = "The gate should open only when BOTH switches are on. Its four rule cards are muddled.", zh = "两个开关都打开时，大门才该打开。它的四张规则卡乱了。" }
+lesson = { en = "A function of two Bools needs four cards: 2 × 2 cases. This one is called \"and\".", zh = "两个 Bool 的函数要四张卡：2 × 2 种情况。这个函数叫「且」（and）。" }
+code = """
+def both : Bool → Bool → Bool
+  | false, false => {0}
+  | false, true  => {1}
+  | true,  false => {2}
+  | true,  true  => {3}"""
+holes = [
+  { options = ["true", "false"], start = 1, label = "off-off" },
+  { options = ["true", "false"], start = 0, label = "off-on" },
+  { options = ["true", "false"], start = 0, label = "on-off" },
+  { options = ["true", "false"], start = 0, label = "on-on" },
+]
+checks = [
+  { lean = "both false false = false", by = "rfl", say = { en = "Both off: closed", zh = "都关：不开" } },
+  { lean = "both false true = false", by = "rfl", say = { en = "Only the right one: closed", zh = "只开右边：不开" } },
+  { lean = "both true false = false", by = "rfl", say = { en = "Only the left one: closed", zh = "只开左边：不开" } },
+  { lean = "both true true = true", by = "rfl", say = { en = "Both on: open", zh = "都开：开门" } },
+  { lean = "∀ a b, both a b = (a && b)", by = "intro a b; cases a <;> cases b <;> rfl", say = { en = "It is exactly \"and\" (&&)", zh = "它正好就是「且」(&&)" } },
+]
+hints = [
+  { en = "Only one card should say true.", zh = "只有一张卡应该是 true。" },
+  { en = "Which card is the one where both switches are on?", zh = "哪一张卡是「两个都开」？" },
+  { en = "The last card is true; the other three are false.", zh = "最后一张是 true，其余三张都是 false。" },
+]
+par = 1
+
+[[levels]]
+id = "gremlin"
+station = "lamp"
+kind = "counter"
+machine = "gremlin"
+title = { en = "The Gremlin's Claim", zh = "捣蛋鬼" }
+brief = { en = "The gremlin claims: \"a or b always equals a\". One example where it fails is enough to prove it wrong. Find it!", zh = "捣蛋鬼说：「a 或 b 总是等于 a」。只要找到一个不成立的例子，就能证明它错了。找出来！" }
+lesson = { en = "One counterexample breaks a \"for all\" claim. Lean's decide checks it by computing.", zh = "一个反例就能推翻「对所有都成立」。Lean 的 decide 靠计算来检查它。" }
+show = """
+-- The gremlin's claim:
+-- ∀ a b, (a || b) = a
+example :
+    ({0} || {1}) ≠ {0} := by
+  decide"""
+code = ""
+holes = [
+  { options = ["false", "true"], start = 0, label = "a" },
+  { options = ["false", "true"], start = 0, label = "b" },
+]
+checks = [
+  { lean = "({0} || {1}) ≠ {0}", by = "decide", say = { en = "This a and b break the claim", zh = "这组 a、b 推翻了它的说法" } },
+]
+hints = [
+  { en = "Try all four pairs: there are only four.", zh = "四种组合都试试，总共只有四种。" },
+  { en = "If a is true, a || b is true too. So a must be false.", zh = "如果 a 是 true，a || b 也是 true。所以 a 得是 false。" },
+  { en = "a = false, b = true.", zh = "a = false，b = true。" },
+]
+par = 2
+
+[[levels]]
+id = "gate-boss"
+station = "lamp"
+kind = "proof"
+machine = "gate"
+boss = true
+uses = ["both"]
+title = { en = "Main Switch", zh = "总闸" }
+brief = { en = "Boss! Does it matter which switch is on the left? Prove both a b = both b a for every a and b.", zh = "Boss 关！左右两个开关交换位置，大门会不同吗？对所有 a、b 证明 both a b = both b a。" }
+lesson = { en = "Two Bools make four cases. all_goals does the same step to every open goal.", zh = "两个 Bool 有四种情况。all_goals 对每个没解决的目标都做同一步。" }
+header = """
+theorem both_comm (a b : Bool) :
+    both a b = both b a := by"""
+stmt = "∀ (a b : Bool), both a b = both b a"
+intros = 2
+cards = ["rfl", "cases a", "cases b", "all_goals cases b", "all_goals rfl"]
+lemma = "both_comm"
+hints = [
+  { en = "Split a first, then split b in every goal.", zh = "先拆 a，再在每个目标里拆 b。" },
+  { en = "After cases a, there are two goals, and each still has a b.", zh = "cases a 之后有两个目标，每个里面都还有 b。" },
+  { en = "cases a, all_goals cases b, all_goals rfl.", zh = "cases a，all_goals cases b，all_goals rfl。" },
+]
+par = 3
+
+# ── Robot Shop ────────────────────────────────────────────────────────────
+
+[[levels]]
+id = "robot-right"
+station = "robot"
+kind = "rules"
+machine = "robot"
+uses = ["dir"]
+title = { en = "Turn Right", zh = "右转" }
+brief = { en = "Kaka the robot can face four ways. Teach it to turn right: clockwise, a quarter turn.", zh = "机器人咔咔能朝四个方向。教它右转：顺时针转四分之一圈。" }
+lesson = { en = "inductive makes a type of your own: here Dir, with exactly four values.", zh = "inductive 能造出自己的类型：这里的 Dir 正好有四个值。" }
+code = """
+def turnRight : Dir → Dir
+  | .north => {0}
+  | .east  => {1}
+  | .south => {2}
+  | .west  => {3}"""
+holes = [
+  { options = [".north", ".east", ".south", ".west"], start = 1, label = "north" },
+  { options = [".north", ".east", ".south", ".west"], start = 1, label = "east" },
+  { options = [".north", ".east", ".south", ".west"], start = 1, label = "south" },
+  { options = [".north", ".east", ".south", ".west"], start = 1, label = "west" },
+]
+checks = [
+  { lean = "turnRight .north = .east", by = "rfl", say = { en = "North → east", zh = "北 → 东" } },
+  { lean = "turnRight .east = .south", by = "rfl", say = { en = "East → south", zh = "东 → 南" } },
+  { lean = "turnRight .south = .west", by = "rfl", say = { en = "South → west", zh = "南 → 西" } },
+  { lean = "turnRight .west = .north", by = "rfl", say = { en = "West → north", zh = "西 → 北" } },
+]
+hints = [
+  { en = "Press Y to turn the robot and watch where it faces.", zh = "按 Y 让机器人转一下，看它朝向哪里。" },
+  { en = "Clockwise: north, east, south, west, and back to north.", zh = "顺时针：北、东、南、西，再回到北。" },
+  { en = ".east, .south, .west, .north from top to bottom.", zh = "从上到下依次是 .east、.south、.west、.north。" },
+]
+par = 2
+
+[[levels]]
+id = "robot-four"
+station = "robot"
+kind = "proof"
+machine = "robot"
+uses = ["dir", "turn_right"]
+title = { en = "Four Turns", zh = "转四圈" }
+brief = { en = "Turn right four times and you face the way you started. Prove it for every direction d.", zh = "右转四次，就会回到原来的方向。对每个方向 d 证明它。" }
+lesson = { en = "cases works on any inductive type: Dir has four cases, so you get four goals.", zh = "cases 对任何 inductive 类型都管用：Dir 有四种，就拆出四个目标。" }
+header = """
+theorem four_rights (d : Dir) :
+    turnRight (turnRight
+      (turnRight (turnRight d))) =
+      d := by"""
+stmt = "∀ (d : Dir), turnRight (turnRight (turnRight (turnRight d))) = d"
+intros = 1
+cards = ["rfl", "decide", "cases d", "all_goals rfl"]
+lemma = "four_rights"
+hints = [
+  { en = "Same trick as under the lamp hood.", zh = "和灯罩那关是同一招。" },
+  { en = "Split d: this time there are four cases.", zh = "拆开 d，这次有四种情况。" },
+  { en = "cases d, then all_goals rfl.", zh = "cases d，然后 all_goals rfl。" },
+]
+par = 2
+
+[[levels]]
+id = "robot-left"
+station = "robot"
+kind = "rules"
+machine = "robot"
+uses = ["dir", "turn_right"]
+title = { en = "Turn Left", zh = "左转" }
+brief = { en = "Now teach it to turn left. A left turn should undo a right turn.", zh = "再教它左转。左转应该能抵消一次右转。" }
+lesson = { en = "left_right goes into your lemma backpack: you will use it later.", zh = "left_right 放进了引理背包，后面会用到它。" }
+code = """
+def turnLeft : Dir → Dir
+  | .north => {0}
+  | .east  => {1}
+  | .south => {2}
+  | .west  => {3}"""
+holes = [
+  { options = [".north", ".east", ".south", ".west"], start = 1, label = "north" },
+  { options = [".north", ".east", ".south", ".west"], start = 2, label = "east" },
+  { options = [".north", ".east", ".south", ".west"], start = 3, label = "south" },
+  { options = [".north", ".east", ".south", ".west"], start = 0, label = "west" },
+]
+checks = [
+  { lean = "turnLeft .north = .west", by = "rfl", say = { en = "North → west", zh = "北 → 西" } },
+  { lean = "turnLeft .east = .north", by = "rfl", say = { en = "East → north", zh = "东 → 北" } },
+  { lean = "turnLeft .south = .east", by = "rfl", say = { en = "South → east", zh = "南 → 东" } },
+  { lean = "turnLeft .west = .south", by = "rfl", say = { en = "West → south", zh = "西 → 南" } },
+  { lean = "∀ d, turnLeft (turnRight d) = d", by = "intro d; cases d <;> rfl", say = { en = "Left undoes right", zh = "左转抵消右转" } },
+]
+lemma = "left_right"
+hints = [
+  { en = "These cards turn the robot right. Turn them the other way.", zh = "现在这些卡让机器人右转了，反过来就对了。" },
+  { en = "Counter-clockwise: north, west, south, east.", zh = "逆时针：北、西、南、东。" },
+  { en = ".west, .north, .east, .south from top to bottom.", zh = "从上到下依次是 .west、.north、.east、.south。" },
+]
+par = 2
+
+[[levels]]
+id = "robot-uturn"
+station = "robot"
+kind = "fill"
+machine = "robot"
+uses = ["dir", "turn_right", "turn_left"]
+title = { en = "U-Turn", zh = "掉头" }
+brief = { en = "A U-turn is two turns in a row. Build uTurn from functions you already have.", zh = "掉头就是连续转两次。用已经有的函数拼出 uTurn。" }
+lesson = { en = "Functions plug into each other. There are two right answers here!", zh = "函数可以一个接一个地套起来。这一关有两种正确答案！" }
+code = """
+def uTurn (d : Dir) : Dir :=
+  {0} ({1} d)"""
+holes = [
+  { options = ["turnRight", "turnLeft", "id"], start = -1 },
+  { options = ["turnRight", "turnLeft", "id"], start = -1 },
+]
+checks = [
+  { lean = "uTurn .north = .south", by = "rfl", say = { en = "North → south", zh = "北 → 南" } },
+  { lean = "uTurn .east = .west", by = "rfl", say = { en = "East → west", zh = "东 → 西" } },
+  { lean = "∀ d, uTurn (uTurn d) = d", by = "intro d; cases d <;> rfl", say = { en = "Two U-turns: back again", zh = "掉头两次，回到原处" } },
+]
+hints = [
+  { en = "id does nothing at all: id d is just d.", zh = "id 什么也不做：id d 就是 d。" },
+  { en = "Two right turns face you the other way.", zh = "右转两次，就朝向反方向了。" },
+  { en = "turnRight (turnRight d), or turnLeft (turnLeft d).", zh = "turnRight (turnRight d)，或者 turnLeft (turnLeft d)。" },
+]
+par = 1
+
+[[levels]]
+id = "robot-remote"
+station = "robot"
+kind = "proof"
+machine = "robot"
+uses = ["dir", "turn_right", "turn_left", "left_right"]
+title = { en = "The Mystery Remote", zh = "神秘遥控器" }
+brief = { en = "Someone else built remote f: nobody knows which way f d points. Splitting d won't help. Use a lemma from your backpack!", zh = "遥控器 f 是别人做的，谁也不知道 f d 指向哪。拆开 d 也没用，从背包里拿条引理试试！" }
+lesson = { en = "rw rewrites with a lemma you already proved. A proof done once works everywhere, even on unknowns.", zh = "rw 用证明过的引理改写目标。证明一次，到处能用，连不知道的东西也行。" }
+header = """
+theorem remote (f : Dir → Dir)
+    (d : Dir) :
+    turnLeft (turnRight (f d)) =
+      f d := by"""
+stmt = "∀ (f : Dir → Dir) (d : Dir), turnLeft (turnRight (f d)) = f d"
+intros = 2
+cards = ["rfl", "cases d", "all_goals rfl", "decide", "rw [left_right]"]
+hints = [
+  { en = "f d could be any direction. Lean can't compute it.", zh = "f d 可能是任何方向，Lean 算不出来。" },
+  { en = "left_right says: turnLeft (turnRight x) = x, for ANY x.", zh = "left_right 说：对「任何」x，turnLeft (turnRight x) = x。" },
+  { en = "One card does it: rw [left_right].", zh = "一张卡就够：rw [left_right]。" },
+]
+par = 1
+
+[[levels]]
+id = "robot-boss"
+station = "robot"
+kind = "proof"
+machine = "robot"
+boss = true
+uses = ["dir", "turn_right", "four_rights", "u_turn"]
+title = { en = "Night Patrol", zh = "巡逻" }
+brief = { en = "Boss! The remote f points the robot somewhere, then it makes two U-turns. Prove it ends up where f pointed.", zh = "Boss 关！遥控器 f 先让机器人朝某个方向，再连续掉头两次。证明它最后还朝着 f 指的方向。" }
+lesson = { en = "unfold opens up a definition, then a lemma finishes it. That is how big proofs are built.", zh = "unfold 打开定义，再用引理收尾。大证明就是这样一步步搭起来的。" }
+header = """
+theorem patrol (f : Dir → Dir)
+    (d : Dir) :
+    uTurn (uTurn (f d)) =
+      f d := by"""
+stmt = "∀ (f : Dir → Dir) (d : Dir), uTurn (uTurn (f d)) = f d"
+intros = 2
+cards = ["rfl", "cases d", "unfold uTurn", "rw [four_rights]", "all_goals rfl"]
+hints = [
+  { en = "What is a U-turn made of? Open it up.", zh = "掉头是由什么组成的？打开看看。" },
+  { en = "After unfold uTurn, you see four right turns.", zh = "unfold uTurn 之后，会看到四次右转。" },
+  { en = "unfold uTurn, then rw [four_rights].", zh = "unfold uTurn，然后 rw [four_rights]。" },
+]
+par = 2

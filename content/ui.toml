@@ -1,0 +1,143 @@
+# Interface strings. Each key has English and Simplified Chinese.
+# `{name}`-style placeholders are filled in by the code.
+
+"app.name" = { en = "Lean Workshop", zh = "机关工坊" }
+"common.cancel" = { en = "Cancel", zh = "取消" }
+"common.close" = { en = "Close", zh = "关闭" }
+
+"map.journey" = { en = "Journey", zh = "旅途" }
+"map.museum" = { en = "Museum", zh = "博物馆" }
+"map.workshop" = { en = "Workshop", zh = "工坊" }
+"map.settings" = { en = "Settings", zh = "设置" }
+"map.enter" = { en = "Go in", zh = "进入" }
+"map.quit" = { en = "Quit", zh = "退出" }
+"map.journey_blurb" = { en = "Fix machines and learn to write Lean", zh = "修机器，学会写 Lean" }
+"map.museum_blurb" = { en = "Watch famous proofs, step by step", zh = "一步一步看名证明" }
+"map.workshop_blurb" = { en = "Build your own machine and prove it right", zh = "造自己的机器，证明它没错" }
+"map.seen" = { en = "{n}/{m} seen", zh = "看过 {n}/{m}" }
+"map.works" = { en = "{n} works", zh = "{n} 件作品" }
+
+"journey.play" = { en = "Play", zh = "开始" }
+"journey.locked" = { en = "Finish the level before it first", zh = "先通过前一关" }
+"journey.backpack" = { en = "Backpack", zh = "引理背包" }
+
+"kind.rules" = { en = "Rule cards", zh = "改规则卡" }
+"kind.fill" = { en = "Fill the gap", zh = "补代码" }
+"kind.counter" = { en = "Find a counterexample", zh = "找反例" }
+"kind.proof" = { en = "Proof", zh = "证明" }
+
+"backpack.title" = { en = "Lemma backpack", zh = "引理背包" }
+"backpack.blurb" = { en = "Every lemma you prove goes in here, ready to use again with rw.", zh = "证明过的引理都放在这里，之后可以用 rw 拿出来再用。" }
+"backpack.from" = { en = "from {level}", zh = "来自「{level}」" }
+
+"level.run" = { en = "Ask Lean", zh = "让 Lean 检查" }
+"level.try" = { en = "Try it", zh = "试一下" }
+"level.try_hint" = { en = "Y: work the machine", zh = "Y：试试机器" }
+"level.undo" = { en = "Undo", zh = "撤销" }
+"level.hint" = { en = "Hint", zh = "提示" }
+"level.details" = { en = "Lean's words", zh = "Lean 原话" }
+"level.leave" = { en = "Leave", zh = "离开" }
+"level.start" = { en = "Let's go", zh = "开始" }
+"level.ready" = { en = "Y tries the machine. A asks Lean. START gives a hint.", zh = "按 Y 试试机器，按 A 让 Lean 检查，START 看提示。" }
+"level.ready_proof" = { en = "Pick a card and watch the goal below. START gives a hint.", zh = "选一张卡，看看下面的目标怎么变。START 看提示。" }
+"level.fixed" = { en = "Fixed! Lean agrees.", zh = "修好了！Lean 也同意。" }
+"hint.title" = { en = "Hint {n}/{m}", zh = "提示 {n}/{m}" }
+"level.use_card" = { en = "Use card", zh = "用这张卡" }
+"level.checks" = { en = "Lean checks", zh = "Lean 检查" }
+"level.code_error" = { en = "The code itself doesn't make sense", zh = "代码本身就不对" }
+"level.fill_first" = { en = "Fill every empty box first, then ask Lean.", zh = "先把空格都填上，再让 Lean 检查。" }
+"level.check_failed" = { en = "Not yet: \"{check}\".", zh = "还不行：「{check}」。" }
+
+"goal.title" = { en = "Goals left: {n}", zh = "还要证明：{n} 个" }
+"goal.none" = { en = "No goals left", zh = "没有要证明的了" }
+"goal.solved" = { en = "All done!", zh = "全部完成！" }
+
+"proof.split" = { en = "Split into {n} goals. Lean shows them one at a time.", zh = "拆成了 {n} 个目标，Lean 一次处理一个。" }
+"proof.closed" = { en = "One goal done! {n} left.", zh = "解决了一个目标！还剩 {n} 个。" }
+"proof.changed" = { en = "The goal changed. Look at the panel below.", zh = "目标变了，看看下面的面板。" }
+"proof.undone" = { en = "Took that step back.", zh = "撤回了上一步。" }
+
+"try.empty" = { en = "There is an empty box: the machine doesn't know what to do.", zh = "还有空格，机器不知道该怎么办。" }
+"try.lamp_on" = { en = "Off → on. Good.", zh = "灭 → 亮，没问题。" }
+"try.lamp_off" = { en = "On → off. Good.", zh = "亮 → 灭，没问题。" }
+"try.lamp_stuck_on" = { en = "It was on, and it's still on! Which card does that?", zh = "本来亮着，按完还亮着！是哪张卡干的？" }
+"try.lamp_stuck_off" = { en = "It was off, and it's still off.", zh = "本来灭着，按完还是灭。" }
+"try.track_right" = { en = "Click! Now the train goes right.", zh = "咔哒！现在火车往右走。" }
+"try.track_left" = { en = "Click! Back to the left.", zh = "咔哒！回到左边。" }
+"try.track_stuck" = { en = "Pulled it… still right. It's stuck!", zh = "扳了一下……还是右边。卡住了！" }
+"try.track_jam" = { en = "Crunch! That piece doesn't fit a switch at all.", zh = "咔嚓！这块根本装不进道岔。" }
+"try.gate_open" = { en = "The gate opens for these switches.", zh = "这样拨开关，大门开了。" }
+"try.gate_closed" = { en = "The gate stays shut for these switches.", zh = "这样拨开关，大门不开。" }
+"try.gremlin_wrong" = { en = "Here a || b is NOT a. Ask Lean to check!", zh = "这里 a || b 不等于 a！让 Lean 来检查！" }
+"try.gremlin_right" = { en = "Here the gremlin's claim holds. Try other values.", zh = "这一组，捣蛋鬼说对了。换别的值试试。" }
+"try.robot_right" = { en = "A quarter turn clockwise: that's right!", zh = "顺时针转了四分之一圈：右转！" }
+"try.robot_left" = { en = "Hmm, it turned left.", zh = "咦，它往左转了。" }
+"try.robot_back" = { en = "It turned all the way round!", zh = "它掉头了！" }
+"try.robot_stay" = { en = "It didn't move at all.", zh = "它原地没动。" }
+
+"explain.not_equal" = { en = "Lean worked out both sides, and they are not the same.", zh = "Lean 把两边都算了一遍，它们不一样。" }
+"explain.free_variable" = { en = "decide only works on known values, and this still has a variable.", zh = "decide 只能算具体的值，这里还有变量。" }
+"explain.false" = { en = "Lean computed it: the statement is false.", zh = "Lean 算过了：这句话是错的。" }
+"explain.unknown_name" = { en = "Lean doesn't know anything called {name} here.", zh = "Lean 在这里不认识叫 {name} 的东西。" }
+"explain.wrong_type" = { en = "Wrong kind of thing: this spot needs a different type.", zh = "类型不对：这个位置要的是另一种东西。" }
+"explain.no_match" = { en = "rw looked for the lemma's left side in the goal and didn't find it.", zh = "rw 在目标里找引理的左边，没找到。" }
+"explain.no_unfold" = { en = "There's nothing called {name} left to open up in the goal.", zh = "目标里已经没有能打开的 {name} 了。" }
+"explain.no_goals" = { en = "There is nothing left to prove!", zh = "已经没有要证明的了！" }
+"explain.unsolved" = { en = "The proof isn't finished yet: some goals are still open.", zh = "证明还没完成：还有目标没解决。" }
+"explain.too_deep" = { en = "That's a long way round. Undo a step and try a shorter path.", zh = "绕得太远了。撤回一步，换条近路。" }
+"explain.other" = { en = "Lean said no. Press X to read its own words.", zh = "Lean 不同意。按 X 看看它的原话。" }
+
+"details.title" = { en = "What Lean says", zh = "Lean 怎么说" }
+"details.lean" = { en = "Lean's message", zh = "Lean 的原话" }
+"details.no_message" = { en = "Nothing to report.", zh = "没有消息。" }
+"details.goals" = { en = "Open goals", zh = "还没证明的目标" }
+"details.goal" = { en = "Goal", zh = "目标" }
+
+"solved.title" = { en = "Fixed!", zh = "修好了！" }
+"solved.next" = { en = "Next level", zh = "下一关" }
+"solved.finish" = { en = "Back to the stations", zh = "回到站点" }
+"solved.replay" = { en = "Play again", zh = "再玩一次" }
+"solved.stay" = { en = "Look around", zh = "再看看" }
+
+"museum.open" = { en = "Visit", zh = "参观" }
+"museum.new" = { en = "New", zh = "新" }
+"museum.next" = { en = "Next step", zh = "下一步" }
+"museum.prev" = { en = "Step back", zh = "上一步" }
+"museum.step" = { en = "Step {n}/{m}", zh = "第 {n}/{m} 步" }
+"museum.core" = { en = "In Lean:", zh = "Lean 里叫" }
+"museum.qed" = { en = "The proof is complete!", zh = "证明完成！" }
+
+"workshop.blurb" = { en = "Make a type, give it a rule, state a property and prove it. Your work is checked on the handheld and can be exported as a .lean file.", zh = "造一个类型，给它一条规则，说出一个性质，再证明它。作品在掌机上就能检查，还能导出成 .lean 文件。" }
+"workshop.new" = { en = "New machine", zh = "新机器" }
+"workshop.open" = { en = "Open", zh = "打开" }
+"workshop.type" = { en = "Type", zh = "类型" }
+"workshop.kind" = { en = "Values", zh = "取值" }
+"workshop.count" = { en = "How many", zh = "几种" }
+"workshop.rules" = { en = "Rule cards: next", zh = "规则卡：next" }
+"workshop.property" = { en = "Property, for every x", zh = "性质：对所有 x" }
+"workshop.proof" = { en = "Proof cards", zh = "证明卡" }
+"workshop.rename" = { en = "Rename", zh = "改名" }
+"workshop.name_taken" = { en = "That name is empty or already used.", zh = "名字是空的，或已经用过了。" }
+"workshop.export" = { en = "Export .lean", zh = "导出 .lean" }
+"workshop.exported" = { en = "Saved {file}", zh = "已保存 {file}" }
+"workshop.export_failed" = { en = "Couldn't save the file", zh = "文件没能保存" }
+"workshop.delete" = { en = "Delete", zh = "删除" }
+"workshop.delete_body" = { en = "This machine and its proof will be gone.", zh = "这台机器和它的证明会被删除。" }
+"workshop.delete_confirm" = { en = "Delete it", zh = "删除" }
+"workshop.refused" = { en = "The checker refuses that card here.", zh = "检查器不接受这张卡。" }
+"workshop.proved" = { en = "Proved ✓", zh = "已证明 ✓" }
+"workshop.holds" = { en = "True, but not proved yet", zh = "是对的，但还没证明" }
+"workshop.counter" = { en = "False for {x} ✗", zh = "{x} 时不成立 ✗" }
+"workshop.checker" = { en = "Mini checker (like Lean's decide):", zh = "迷你检查器（类似 Lean 的 decide）：" }
+
+"settings.sounds" = { en = "Sounds", zh = "声音" }
+"settings.motion" = { en = "Full animation", zh = "完整动画" }
+"settings.motion_detail" = { en = "Off: no shaking, no confetti", zh = "关闭后：不震屏，不撒彩纸" }
+"settings.raw" = { en = "Lean's own words", zh = "显示 Lean 原话" }
+"settings.raw_detail" = { en = "Show Lean's messages instead of Kaka's", zh = "用 Lean 的原话代替咔咔的解释" }
+"settings.reset" = { en = "Reset progress", zh = "重置进度" }
+"settings.reset_detail" = { en = "Stars and seen exhibits; your works stay", zh = "星星和看过的展品；作品会保留" }
+"settings.reset_body" = { en = "All stars and seen exhibits will be cleared. Workshop machines are kept.", zh = "所有星星和看过的展品都会清空，工坊作品会保留。" }
+"settings.reset_confirm" = { en = "Reset", zh = "重置" }
+"settings.reset_done" = { en = "Progress reset", zh = "进度已重置" }
+"settings.about" = { en = "Lean Workshop {version} · answers from Lean {lean} · MIT · fonts: Inter, Space Grotesk, JuliaMono (OFL), Droid Sans Fallback (Apache 2.0)", zh = "机关工坊 {version} · 答案来自 Lean {lean} · MIT · 字体：Inter、Space Grotesk、JuliaMono（OFL）、Droid Sans Fallback（Apache 2.0）" }

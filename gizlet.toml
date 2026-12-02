@@ -1,0 +1,92 @@
+id = "io.github.idy.lean-workshop"
+name = "Lean Workshop"
+version = "0.1.0"
+kind = "app"
+category = "game"
+description = "Fix broken machines with rule cards and proof cards, and learn to write and prove things in Lean 4. Every verdict comes from the real Lean compiler, with a museum of famous proofs and a workshop for your own."
+subcategories = ["puzzle", "casual"]
+color = "#C98A33"
+license = "MIT"
+runtime = 1
+icon = "store/icon.png"
+cover = "store/cover.png"
+screenshots = [
+  "store/screenshots/map.png",
+  "store/screenshots/hood.png",
+  "store/screenshots/gate-boss.png",
+  "store/screenshots/robot.png",
+  "store/screenshots/journey.png",
+  "store/screenshots/gauss.png",
+  "store/screenshots/barber.png",
+  "store/screenshots/workshop.png",
+]
+
+[names]
+zh-CN = "机关工坊"
+
+[descriptions]
+zh-CN = "用规则卡和证明卡修好坏掉的机器，顺便学会用 Lean 4 写程序、做证明。每一个判定都来自真正的 Lean 编译器；还有名证明博物馆，和属于你自己的工坊。"
+
+[about]
+en = "store/about.en.md"
+zh-CN = "store/about.zh-CN.md"
+
+[[controls]]
+button = "dpad"
+action = "Move; left and right change a value or step a proof"
+actions = { zh-CN = "移动；左右键改值或逐步播放证明" }
+
+[[controls]]
+button = "a"
+action = "Use a card, ask Lean, open"
+actions = { zh-CN = "用卡片、让 Lean 检查、进入" }
+
+[[controls]]
+button = "b"
+action = "Back"
+actions = { zh-CN = "返回" }
+
+[[controls]]
+button = "x"
+action = "Read Lean's own words; rename in the Workshop"
+actions = { zh-CN = "看 Lean 原话；在工坊里改名" }
+
+[[controls]]
+button = "y"
+action = "Try the machine, undo a step, open the backpack"
+actions = { zh-CN = "试机器、撤销一步、打开引理背包" }
+
+[[controls]]
+button = "l"
+action = "Previous station or hall"
+actions = { zh-CN = "上一站或上一个展厅" }
+
+[[controls]]
+button = "r"
+action = "Next station or hall"
+actions = { zh-CN = "下一站或下一个展厅" }
+
+[[controls]]
+button = "start"
+action = "Hint in a level; settings on the map"
+actions = { zh-CN = "关卡里看提示；地图上打开设置" }
+
+[[packages]]
+target = "aarch64-unknown-linux-gnu"
+tier = "lite"
+entry = "bin/lean-workshop"
+
+[[packages]]
+target = "x86_64-pc-windows-msvc"
+tier = "full"
+entry = "bin/lean-workshop.exe"
+
+[[packages]]
+target = "aarch64-apple-darwin"
+tier = "full"
+entry = "bin/lean-workshop"
+
+[[packages]]
+target = "x86_64-apple-darwin"
+tier = "full"
+entry = "bin/lean-workshop"

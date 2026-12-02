@@ -1,0 +1,262 @@
+# The Museum: halls and exhibits.
+#
+# Each exhibit is a proof played one step at a time. `scripts/lean-gen.py` runs
+# the steps in Lean and records the goals after each one in data/lean.json;
+# generation fails if a step fails or the proof is not finished. `core` names
+# the same theorem in Lean's own library, which the generator checks exists.
+
+[snippets]
+sum_to = """
+def sumTo : Nat → Nat
+  | 0 => 0
+  | n + 1 => sumTo n + (n + 1)"""
+
+[[halls]]
+id = "library"
+name = { en = "Library Hall", zh = "基础馆" }
+blurb = { en = "Theorems Lean already knows, and how to prove them yourself.", zh = "Lean 早就知道的定理，以及怎样亲手证明它们。" }
+
+[[halls]]
+id = "famous"
+name = { en = "Hall of Famous Proofs", zh = "名证明馆" }
+blurb = { en = "Proofs people still tell stories about.", zh = "人们至今还在讲的证明故事。" }
+
+# ── Library Hall ──────────────────────────────────────────────────────────
+
+[[exhibits]]
+id = "not-not"
+hall = "library"
+title = { en = "Not Not", zh = "负负得正" }
+plain = { en = "Saying \"not\" twice gets you back where you started.", zh = "说两次「不是」，就回到了原来的意思。" }
+core = "Bool.not_not"
+header = """
+theorem not_not (b : Bool) :
+    (!!b) = b := by"""
+stmt = "∀ (b : Bool), (!!b) = b"
+intros = 1
+steps = [
+  { tac = "cases b", say = { en = "b is true or false: split it into the two cases.", zh = "b 不是 true 就是 false：拆成两种情况。" } },
+  { tac = "rfl", say = { en = "!!false computes to false. Both sides match.", zh = "!!false 算出来就是 false，两边一样。" } },
+  { tac = "rfl", say = { en = "And !!true computes to true. Done.", zh = "!!true 算出来是 true。完成。" } },
+]
+
+[[exhibits]]
+id = "add-zero"
+hall = "library"
+title = { en = "Adding Zero", zh = "加零" }
+plain = { en = "Adding nothing changes nothing. Lean sees it straight away.", zh = "什么都不加，什么都不变。Lean 一眼就能看出来。" }
+core = "Nat.add_zero"
+header = """
+theorem add_zero (n : Nat) :
+    n + 0 = n := by"""
+stmt = "∀ (n : Nat), n + 0 = n"
+intros = 1
+steps = [
+  { tac = "rfl", say = { en = "Addition is defined by counting down the right side. n + 0 is n by definition.", zh = "加法按右边的数一步步定义，n + 0 按定义就是 n。" } },
+]
+
+[[exhibits]]
+id = "zero-add"
+hall = "library"
+title = { en = "Zero Plus", zh = "零加" }
+plain = { en = "0 + n = n looks the same, but it needs induction: dominoes!", zh = "0 + n = n 看着差不多，却要用归纳法：推多米诺骨牌！" }
+core = "Nat.zero_add"
+illustration = "domino"
+header = """
+theorem zero_add (n : Nat) :
+    0 + n = n := by"""
+stmt = "∀ (n : Nat), 0 + n = n"
+intros = 1
+steps = [
+  { tac = "induction n", say = { en = "Induction: knock over the first domino, then show each one knocks over the next.", zh = "归纳法：推倒第一块骨牌，再说明每一块都会推倒下一块。" } },
+  { tac = "case zero => rfl", say = { en = "The first domino: 0 + 0 = 0, by computing.", zh = "第一块：0 + 0 = 0，算一下就行。" } },
+  { tac = "rename_i k ih", say = { en = "Name the step: k, and ih says domino k has fallen.", zh = "给这一步起名：k，ih 表示第 k 块已经倒了。" } },
+  { tac = "rw [← Nat.add_assoc, ih]", say = { en = "Regroup, then use ih: 0 + (k + 1) becomes k + 1.", zh = "换个括号，再用 ih：0 + (k + 1) 变成 k + 1。" } },
+]
+
+[[exhibits]]
+id = "add-comm"
+hall = "library"
+title = { en = "Swap the Sum", zh = "加法交换律" }
+plain = { en = "a + b = b + a: the order you add in never matters.", zh = "a + b = b + a：先加谁都一样。" }
+core = "Nat.add_comm"
+illustration = "domino"
+header = """
+theorem add_comm (a b : Nat) :
+    a + b = b + a := by"""
+stmt = "∀ (a b : Nat), a + b = b + a"
+intros = 2
+steps = [
+  { tac = "induction b", say = { en = "Induction on b: start at zero and climb.", zh = "对 b 用归纳法：从 0 开始往上爬。" } },
+  { tac = "case zero => simp", say = { en = "a + 0 = 0 + a: simp knows both sides are a.", zh = "a + 0 = 0 + a：simp 知道两边都是 a。" } },
+  { tac = "rename_i k ih", say = { en = "k is the step, ih says a + k = k + a.", zh = "k 是这一步，ih 说 a + k = k + a。" } },
+  { tac = "rw [← Nat.add_assoc]", say = { en = "Regroup: a + (k + 1) becomes a + k + 1.", zh = "换括号：a + (k + 1) 变成 a + k + 1。" } },
+  { tac = "rw [ih]", say = { en = "Use ih: a + k becomes k + a.", zh = "用 ih：a + k 换成 k + a。" } },
+  { tac = "rw [Nat.succ_add]", say = { en = "Moving the + 1 across finishes it.", zh = "把 + 1 挪过去，就完成了。" } },
+]
+
+[[exhibits]]
+id = "add-assoc"
+hall = "library"
+title = { en = "Brackets Don't Matter", zh = "加法结合律" }
+plain = { en = "(a + b) + c = a + (b + c): add in any grouping.", zh = "(a + b) + c = a + (b + c)：怎么加括号都一样。" }
+core = "Nat.add_assoc"
+illustration = "domino"
+header = """
+theorem add_assoc (a b c : Nat) :
+    a + b + c = a + (b + c) := by"""
+stmt = "∀ (a b c : Nat), a + b + c = a + (b + c)"
+intros = 3
+steps = [
+  { tac = "induction c", say = { en = "Induction on c, the number on the far right.", zh = "对最右边的 c 用归纳法。" } },
+  { tac = "case zero => rfl", say = { en = "With c = 0 both sides are a + b.", zh = "c = 0 时，两边都是 a + b。" } },
+  { tac = "rename_i k ih", say = { en = "ih: the brackets don't matter for k.", zh = "ih：对 k 来说，括号无所谓。" } },
+  { tac = "rw [Nat.add_succ]", say = { en = "Pull the + 1 out on the left.", zh = "把左边的 + 1 提到外面。" } },
+  { tac = "rw [Nat.add_succ, ih]", say = { en = "Pull it out on the right too, then use ih.", zh = "右边也提出来，再用 ih。" } },
+  { tac = "rw [Nat.add_succ]", say = { en = "One more + 1 moves out, and both sides match.", zh = "再提出一个 + 1，两边就一样了。" } },
+]
+
+[[exhibits]]
+id = "length-append"
+hall = "library"
+title = { en = "Joining Lists", zh = "拼接列表" }
+plain = { en = "Join two lists and the lengths add up.", zh = "两个列表拼起来，长度正好相加。" }
+core = "List.length_append"
+header = """
+theorem length_append
+    (as bs : List Nat) :
+    (as ++ bs).length =
+      as.length + bs.length := by"""
+stmt = "∀ (as bs : List Nat), (as ++ bs).length = as.length + bs.length"
+intros = 2
+steps = [
+  { tac = "induction as", say = { en = "Induction on a list: the empty list, then one more item at the front.", zh = "对列表归纳：先是空列表，再是前面多一个元素。" } },
+  { tac = "case nil => simp", say = { en = "[] ++ bs is bs, and [] has length 0.", zh = "[] ++ bs 就是 bs，[] 的长度是 0。" } },
+  { tac = "rename_i a as ih", say = { en = "a is the new front item, ih is the claim for the rest.", zh = "a 是新放在最前面的元素，ih 是剩下部分的结论。" } },
+  { tac = "simp [ih]", say = { en = "simp counts the front item on both sides, using ih.", zh = "simp 借助 ih，在两边都数上最前面那个元素。" } },
+  { tac = "omega", say = { en = "What is left is plain arithmetic: omega does it.", zh = "剩下的是普通算术，交给 omega。" } },
+]
+
+[[exhibits]]
+id = "reverse-reverse"
+hall = "library"
+title = { en = "Reverse Twice", zh = "倒两次" }
+plain = { en = "Reverse a conveyor belt twice and every box is back in place.", zh = "传送带倒转两次，每个箱子都回到原位。" }
+core = "List.reverse_reverse"
+header = """
+theorem reverse_reverse
+    (as : List Nat) :
+    as.reverse.reverse = as := by"""
+stmt = "∀ (as : List Nat), as.reverse.reverse = as"
+intros = 1
+steps = [
+  { tac = "induction as", say = { en = "Induction on the list.", zh = "对列表归纳。" } },
+  { tac = "case nil => rfl", say = { en = "The empty belt stays empty.", zh = "空传送带怎么倒都是空的。" } },
+  { tac = "rename_i a as ih", say = { en = "a is the first box, ih covers the rest.", zh = "a 是第一个箱子，ih 管剩下的。" } },
+  { tac = "simp [ih]", say = { en = "simp knows how reverse treats a front item, and ih does the rest.", zh = "simp 知道 reverse 怎么处理最前面的元素，剩下的交给 ih。" } },
+]
+
+[[exhibits]]
+id = "de-morgan"
+hall = "library"
+title = { en = "De Morgan's Law", zh = "德摩根律" }
+plain = { en = "\"Not (p or q)\" means the same as \"not p, and not q\".", zh = "「不是 p 或 q」，和「不是 p，也不是 q」是一回事。" }
+core = "not_or"
+header = """
+theorem de_morgan (p q : Prop) :
+    ¬(p ∨ q) ↔ ¬p ∧ ¬q := by"""
+stmt = "∀ (p q : Prop), ¬(p ∨ q) ↔ ¬p ∧ ¬q"
+intros = 2
+steps = [
+  { tac = "constructor", say = { en = "↔ means two directions. Prove each.", zh = "↔ 是双向的，两个方向分别证明。" } },
+  { tac = "intro h", say = { en = "Forward: suppose h, neither p nor q holds… as a whole.", zh = "正方向：假设 h：「p 或 q」不成立。" } },
+  { tac = "constructor", say = { en = "We need two things: ¬p and ¬q.", zh = "要证两件事：¬p 和 ¬q。" } },
+  { tac = "intro hp", say = { en = "Suppose p were true…", zh = "假如 p 成立……" } },
+  { tac = "exact h (Or.inl hp)", say = { en = "…then p ∨ q would hold, which h forbids.", zh = "……那 p ∨ q 就成立了，和 h 矛盾。" } },
+  { tac = "intro hq", say = { en = "Same for q.", zh = "q 也一样。" } },
+  { tac = "exact h (Or.inr hq)", say = { en = "q would give p ∨ q too. Contradiction.", zh = "q 也会推出 p ∨ q，矛盾。" } },
+  { tac = "intro ⟨hnp, hnq⟩ hpq", say = { en = "Backward: we have ¬p and ¬q, and suppose p ∨ q.", zh = "反方向：已知 ¬p 和 ¬q，再假设 p ∨ q。" } },
+  { tac = "cases hpq", say = { en = "p ∨ q: either p or q. Split.", zh = "p ∨ q：要么 p，要么 q。拆开。" } },
+  { tac = "case inl hp => exact hnp hp", say = { en = "If p: but ¬p says no.", zh = "如果是 p：可 ¬p 说不行。" } },
+  { tac = "case inr hq => exact hnq hq", say = { en = "If q: ¬q says no. Both ways are closed.", zh = "如果是 q：¬q 也说不行。两条路都堵死了。" } },
+]
+
+[[exhibits]]
+id = "and-swap"
+hall = "library"
+title = { en = "And, Swapped", zh = "交换「且」" }
+plain = { en = "If p and q are both true, then q and p are both true.", zh = "p 和 q 都成立，那 q 和 p 也都成立。" }
+core = "And.symm"
+header = """
+theorem and_swap (p q : Prop) :
+    p ∧ q → q ∧ p := by"""
+stmt = "∀ (p q : Prop), p ∧ q → q ∧ p"
+intros = 2
+steps = [
+  { tac = "intro h", say = { en = "Assume h : p ∧ q.", zh = "假设 h : p ∧ q。" } },
+  { tac = "exact ⟨h.2, h.1⟩", say = { en = "Build q ∧ p from h's two halves, swapped.", zh = "把 h 的两半调个顺序，拼成 q ∧ p。" } },
+]
+
+[[exhibits]]
+id = "imp-trans"
+hall = "library"
+title = { en = "Chain of Reasons", zh = "推理链" }
+plain = { en = "If p leads to q, and q leads to r, then p leads to r.", zh = "p 能推出 q，q 能推出 r，那 p 就能推出 r。" }
+core = "Function.comp"
+header = """
+theorem chain (p q r : Prop) :
+    (p → q) → (q → r) → p → r :=
+  by"""
+stmt = "∀ (p q r : Prop), (p → q) → (q → r) → p → r"
+intros = 3
+steps = [
+  { tac = "intro hpq hqr hp", say = { en = "Take the two links and p itself.", zh = "拿到两条推理，再拿到 p 本身。" } },
+  { tac = "exact hqr (hpq hp)", say = { en = "p gives q, q gives r. A proof is a function!", zh = "p 推出 q，q 推出 r。证明就是函数！" } },
+]
+
+# ── Hall of Famous Proofs ─────────────────────────────────────────────────
+
+[[exhibits]]
+id = "barber"
+hall = "famous"
+title = { en = "The Barber Paradox", zh = "理发师悖论" }
+plain = { en = "No barber can shave exactly those who don't shave themselves. Ask: does he shave himself?", zh = "不可能有一个理发师，恰好给所有不给自己理发的人理发。问一句：他给自己理发吗？" }
+illustration = "barber"
+header = """
+theorem barber (P : Type)
+    (shaves : P → P → Prop)
+    (b : P) :
+    ¬∀ x, shaves b x ↔
+      ¬shaves x x := by"""
+stmt = "∀ (P : Type) (shaves : P → P → Prop) (b : P), ¬ (∀ x, shaves b x ↔ ¬ shaves x x)"
+intros = 3
+steps = [
+  { tac = "intro h", say = { en = "Suppose such a barber b exists: h is his rule.", zh = "假设真有这样的理发师 b，h 就是他的规矩。" } },
+  { tac = "have hb := h b", say = { en = "Apply the rule to the barber himself.", zh = "把规矩用到理发师自己身上。" } },
+  { tac = "by_cases hs : shaves b b", say = { en = "Either he shaves himself, or he doesn't.", zh = "他要么给自己理发，要么不给。" } },
+  { tac = "exact (hb.mp hs) hs", say = { en = "If he does, the rule says he mustn't. Contradiction!", zh = "如果给，规矩说他不该给。矛盾！" } },
+  { tac = "exact hs (hb.mpr hs)", say = { en = "If he doesn't, the rule says he must. Contradiction again!", zh = "如果不给，规矩又说他必须给。还是矛盾！" } },
+]
+
+[[exhibits]]
+id = "gauss"
+hall = "famous"
+title = { en = "Young Gauss's Sum", zh = "高斯求和" }
+plain = { en = "1 + 2 + … + n = n(n + 1) / 2. Two staircases make a rectangle.", zh = "1 + 2 + … + n = n(n + 1) / 2。两个台阶拼成一个长方形。" }
+illustration = "gauss"
+uses = ["sum_to"]
+header = """
+theorem gauss (n : Nat) :
+    2 * sumTo n = n * (n + 1) :=
+  by"""
+stmt = "∀ (n : Nat), 2 * sumTo n = n * (n + 1)"
+intros = 1
+steps = [
+  { tac = "induction n", say = { en = "Build the staircase one step at a time: induction.", zh = "台阶一级一级地搭：归纳法。" } },
+  { tac = "case zero => rfl", say = { en = "No steps: both sides are 0.", zh = "一级都没有：两边都是 0。" } },
+  { tac = "rename_i k ih", say = { en = "Suppose two staircases of k steps make a k × (k + 1) rectangle.", zh = "假设两个 k 级台阶拼成 k × (k + 1) 的长方形。" } },
+  { tac = "rw [sumTo, Nat.mul_add, ih]", say = { en = "Add step k + 1 to each staircase, and use ih.", zh = "两个台阶各加上第 k + 1 级，再用 ih。" } },
+  { tac = "rw [Nat.mul_comm k]", say = { en = "Turn k × (k + 1) around.", zh = "把 k × (k + 1) 转个方向。" } },
+  { tac = "rw [Nat.mul_comm 2]", say = { en = "Turn 2 × (k + 1) around too.", zh = "2 × (k + 1) 也转过来。" } },
+  { tac = "rw [← Nat.mul_add]", say = { en = "The two strips join into one bigger rectangle.", zh = "两条拼成一个更大的长方形。" } },
+]

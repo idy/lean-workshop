@@ -1,0 +1,230 @@
+//! Text fits the 640×480 screen: every string the game shows is measured with
+//! the real fonts, the way raylib measures them, in the space its panel has at
+//! the smallest supported screen (960×720 logical units).
+
+use crate::content::{content, ui, Lang, T};
+use crate::content::{Edge, LevelData};
+use crate::explain::explain;
+use crate::views::common::{self, speech_lines, speech_text_width, COLUMNS, MONO, PAD, SPEECH_SIZE};
+use rayui::paint::{wrap, Measure};
+use rayui::platform::fonts::Weight;
+
+static INTER: &[u8] = include_bytes!("../vendor/rayui/fonts/Inter-Regular.ttf");
+static INTER_BOLD: &[u8] = include_bytes!("../vendor/rayui/fonts/Inter-SemiBold.ttf");
+static GROTESK: &[u8] = include_bytes!("../vendor/rayui/fonts/SpaceGrotesk-Bold.ttf");
+static DROID: &[u8] = include_bytes!("../vendor/rayui/fonts/DroidSansFallbackFull.ttf");
+static MONO_FONT: &[u8] = include_bytes!("../vendor/rayui/fonts/JuliaMono-Medium.ttf");
+
+/// The logical screen at 640×480.
+const VW: f32 = 960.0;
+const MARGIN: f32 = 26.0;
+
+struct Face {
+    face: ttf_parser::Face<'static>,
+    /// raylib scales a face so ascender − descender is the pixel size.
+    height: f32,
+}
+
+impl Face {
+    fn new(data: &'static [u8]) -> Face {
+        let face = ttf_parser::Face::parse(data, 0).expect("font parses");
+        let height = (face.ascender() - face.descender()) as f32;
+        Face { face, height }
+    }
+
+    fn advance(&self, c: char, size: f32) -> Option<f32> {
+        let g = self.face.glyph_index(c)?;
+        Some(self.face.glyph_hor_advance(g)? as f32 * size / self.height)
+    }
+}
+
+struct Fonts {
+    regular: Face,
+    bold: Face,
+    display: Face,
+    mono: Face,
+    cjk: Face,
+}
+
+impl Measure for Fonts {
+    fn text_width(&mut self, text: &str, size: f32, weight: Weight) -> f32 {
+        let latin = match weight {
+            Weight::Regular => &self.regular,
+            Weight::Bold => &self.bold,
+            Weight::Display => &self.display,
+            Weight::Mono => &self.mono,
+        };
+        text.chars()
+            .map(|c| {
+                let face = if (c as u32) < 0x2E80 { latin } else { &self.cjk };
+                face.advance(c, size).or_else(|| self.cjk.advance(c, size)).unwrap_or(size * 0.5)
+            })
+            .sum()
+    }
+}
+
+fn fonts() -> Fonts {
+    Fonts {
+        regular: Face::new(INTER),
+        bold: Face::new(INTER_BOLD),
+        display: Face::new(GROTESK),
+        mono: Face::new(MONO_FONT),
+        cjk: Face::new(DROID),
+    }
+}
+
+/// Kaka's speech on a level (left column) or exhibit page.
+fn level_left() -> f32 {
+    (VW * 0.31).clamp(290.0, 560.0)
+}
+
+fn museum_left() -> f32 {
+    (VW * 0.33).clamp(300.0, 600.0)
+}
+
+fn langs() -> [Lang; 2] {
+    [Lang::En, Lang::Zh]
+}
+
+/// What Kaka may say on a level page, in one language.
+fn level_sayings(lang: Lang) -> Vec<String> {
+    let mut out = Vec::new();
+    for (key, t) in &content().ui {
+        if ["try.", "proof.", "explain.", "level.ready", "level.fixed", "level.fill_first"].iter().any(|p| key.starts_with(p)) {
+            out.push(t.get(lang).replace("{n}", "4").replace("{name}", "Track.up"));
+        }
+    }
+    // Every answer Lean gave, told the way the app tells it (Game::run and Game::card).
+    for level in &content().journey.levels {
+        match content().lean.levels.get(&level.id) {
+            Some(LevelData::Variants { variants, .. }) => {
+                for v in variants {
+                    if let Some(e) = v.code.first() {
+                        out.push(explain(lang, e));
+                    } else if let Some(k) = v.checks.iter().position(Option::is_some) {
+                        let failed = ui(lang, "level.check_failed").replace("{check}", level.checks[k].say.get(lang));
+                        out.push(format!("{failed} {}", explain(lang, v.checks[k].as_deref().unwrap_or(""))));
+                    }
+                }
+            }
+            Some(LevelData::Graph { nodes }) => {
+                for n in nodes {
+                    for e in &n.edges {
+                        if let Edge::Error { error } = e {
+                            out.push(explain(lang, error));
+                        }
+                    }
+                }
+            }
+            None => {}
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
+fn museum_sayings(lang: Lang) -> Vec<String> {
+    let mut out = Vec::new();
+    for ex in &content().museum.exhibits {
+        out.push(ex.plain.get(lang).to_string());
+        for (i, s) in ex.steps.iter().enumerate() {
+            let say = s.say.get(lang).to_string();
+            out.push(if i + 1 == ex.steps.len() { format!("{say} {}", ui(lang, "museum.qed")) } else { say });
+        }
+    }
+    out
+}
+
+fn check_speech(m: &mut Fonts, texts: &[String], box_w: f32, bad: &mut Vec<String>) {
+    let w = speech_text_width(box_w);
+    for t in texts {
+        let lines = wrap(m, t, w, SPEECH_SIZE, Weight::Regular);
+        if lines.len() > speech_lines() {
+            bad.push(format!("speech has {} lines (max {}): {t}", lines.len(), speech_lines()));
+        }
+    }
+}
+
+fn check_width(m: &mut Fonts, what: &str, text: &str, max: f32, size: f32, weight: Weight, bad: &mut Vec<String>) {
+    let w = m.text_width(text, size, weight);
+    if w > max {
+        bad.push(format!("{what} is {w:.0} wide (max {max:.0}): {text}"));
+    }
+}
+
+fn both(t: &T) -> [&str; 2] {
+    [t.get(Lang::En), t.get(Lang::Zh)]
+}
+
+#[test]
+fn every_string_fits_at_640x480() {
+    let mut m = fonts();
+    let mut bad = Vec::new();
+    for lang in langs() {
+        check_speech(&mut m, &level_sayings(lang), level_left(), &mut bad);
+        check_speech(&mut m, &museum_sayings(lang), museum_left(), &mut bad);
+    }
+    // Level tiles: three columns, the title at 32 on one line.
+    let tile_w = (VW - 2.0 * MARGIN - 2.0 * 14.0) / 3.0 - 32.0;
+    // The right column of a level, and the checks panel inside it.
+    let right = VW - 2.0 * MARGIN - level_left() - 12.0;
+    let museum_right = VW - 2.0 * MARGIN - museum_left() - 12.0;
+    for level in &content().journey.levels {
+        for t in both(&level.title) {
+            check_width(&mut m, &format!("{} title", level.id), t, tile_w, 32.0, Weight::Display, &mut bad);
+        }
+        for check in &level.checks {
+            for t in both(&check.say) {
+                check_width(&mut m, &format!("{} check", level.id), t, right - PAD * 2.0 - 34.0, 26.0, Weight::Regular, &mut bad);
+            }
+        }
+        // Code with the longest option in every hole, and proof headers.
+        let mut code: Vec<String> = level.header_lines().iter().map(|s| s.to_string()).collect();
+        for line in level.shown_code().lines() {
+            let mut l = line.to_string();
+            for (i, h) in level.holes.iter().enumerate() {
+                let longest = h.options.iter().max_by_key(|o| o.chars().count()).cloned().unwrap_or_default();
+                l = l.replace(&format!("{{{i}}}"), &longest);
+            }
+            code.push(l);
+        }
+        code.extend(level.cards.iter().map(|c| format!("  {c}")));
+        for l in code {
+            if l.chars().count() > COLUMNS {
+                bad.push(format!("{} code line over {COLUMNS} columns: {l}", level.id));
+            }
+            check_width(&mut m, &format!("{} code", level.id), &l, right - PAD * 2.0, MONO, Weight::Mono, &mut bad);
+        }
+    }
+    for ex in &content().museum.exhibits {
+        let mut code: Vec<String> = ex.header_lines().iter().map(|s| s.to_string()).collect();
+        code.extend(ex.steps.iter().map(|s| format!("  {}", s.tac)));
+        for l in code {
+            check_width(&mut m, &format!("{} code", ex.id), &l, museum_right - PAD * 2.0, MONO, Weight::Mono, &mut bad);
+        }
+    }
+    // Lean's goals wrap to the panel's columns.
+    for data in content().lean.exhibits.values() {
+        for g in data.states.iter().flatten() {
+            for l in g.lines().flat_map(|l| common::wrap_code(l, COLUMNS)) {
+                check_width(&mut m, "goal", &l, museum_right - PAD * 2.0, MONO, Weight::Mono, &mut bad);
+            }
+        }
+    }
+    // The map's blurbs sit on one line across the map.
+    for key in ["map.journey_blurb", "map.museum_blurb", "map.workshop_blurb"] {
+        for lang in langs() {
+            check_width(&mut m, key, ui(lang, key), VW - 2.0 * MARGIN - 40.0, 26.0, Weight::Regular, &mut bad);
+        }
+    }
+    assert!(bad.is_empty(), "{} strings do not fit:\n{}", bad.len(), bad.join("\n"));
+}
+
+#[test]
+fn the_measure_matches_monospace_advance() {
+    let mut m = fonts();
+    let w = m.text_width("abcdefghij", MONO, Weight::Mono);
+    let per = w / 10.0 / MONO;
+    assert!((per - crate::views::level::ADVANCE).abs() < 0.05, "JuliaMono advance is {per}");
+}
