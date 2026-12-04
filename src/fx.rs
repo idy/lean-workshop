@@ -193,7 +193,7 @@ pub fn stamp(p: &mut Painter, cx: f32, cy: f32, scale: f32, unit: f32, label: &s
     p.ring(cx, cy, r - 6.0 * unit * scale, r, 0.0, 360.0, red);
     p.ring(cx, cy, r - 14.0 * unit * scale, r - 11.0 * unit * scale, 0.0, 360.0, red);
     p.rect_rot(cx, cy, r * 2.1, r * 0.62, -12.0, red);
-    p.text_center(label, cx, cy - 1.0 * unit, 34.0 * unit * scale, Weight::Display, PAPER);
+    p.text_center_scaled(label, cx, cy - 1.0 * unit, 34.0 * unit, scale, Weight::Display, PAPER);
     let _ = GLOW;
 }
 

@@ -324,6 +324,12 @@ pub fn run<A: App>(app: A) {
     }
     #[cfg(not(target_os = "emscripten"))]
     {
+        // Lean Workshop: multi-buffer render batch avoids mid-frame VBO stalls on Panfrost
+        // when scissor or texture switches flush a batch mid-frame.
+        let mut device_batch = KMS.then(|| Box::new(unsafe { ffi::rlLoadRenderBatch(24, 4096) }));
+        if let Some(batch) = &mut device_batch {
+            unsafe { ffi::rlSetRenderBatchActive(batch.as_mut()) };
+        }
         let mut runner = runner;
         let profiling = std::env::var("RAYUI_PROFILE").is_ok_and(|v| v == "1");
         let mut profile = Profile::default();
@@ -339,7 +345,13 @@ pub fn run<A: App>(app: A) {
             }
         }
         drop(runner);
-        unsafe { ffi::CloseWindow() };
+        unsafe {
+            if let Some(batch) = device_batch {
+                ffi::rlSetRenderBatchActive(std::ptr::null_mut());
+                ffi::rlUnloadRenderBatch(*batch);
+            }
+            ffi::CloseWindow();
+        }
     }
 }
 
@@ -379,25 +391,29 @@ impl<A: App> Runner<A> {
         VIEWPORT.with(|v| v.set((screen.w, screen.h)));
         let mut el = self.app.view();
         apply_density(&mut el, &theme);
-        let msgs = {
+        // Lean Workshop: reuse the first layout when no messages changed the view.
+        let l = {
             let rt = &self.rt;
             let offset = |id| rt.offset(id);
             let mut lcx = LayoutCx { theme: &theme, measure: &mut self.painter, offset: &offset };
-            let l = layout(&el, screen, &mut lcx);
-            self.rt.process(&l, &input, &theme, now)
+            layout(&el, screen, &mut lcx)
         };
+        let msgs = self.rt.process(&l, &input, &theme, now);
         let changed = !msgs.is_empty();
-        for m in msgs {
-            self.app.update(m, &mut cx);
-        }
-        if changed {
+        let l = if changed {
+            drop(l);
+            for m in msgs {
+                self.app.update(m, &mut cx);
+            }
             el = self.app.view();
             apply_density(&mut el, &theme);
-        }
-        let rt = &self.rt;
-        let offset = |id| rt.offset(id);
-        let mut lcx = LayoutCx { theme: &theme, measure: &mut self.painter, offset: &offset };
-        let l = layout(&el, screen, &mut lcx);
+            let rt = &self.rt;
+            let offset = |id| rt.offset(id);
+            let mut lcx = LayoutCx { theme: &theme, measure: &mut self.painter, offset: &offset };
+            layout(&el, screen, &mut lcx)
+        } else {
+            l
+        };
         self.rt.validate_focus(&l, now);
         let moving = self.rt.step(&l, &theme, now, dt);
         self.text_mode = self.rt.text_mode(&l);

@@ -232,13 +232,22 @@ impl Device {
 pub struct Evdev {
     devices: Vec<Device>,
     scanned: Option<f64>,
+    // Lean Workshop: remember /dev/input's mtime so periodic hotplug polling does not
+    // re-open ignored devices (vibrator, headphones) and stall for 35-60 ms every 2 s.
+    dir_mtime: Option<std::time::SystemTime>,
+    ignored: Vec<String>,
 }
 
 impl Evdev {
     pub fn poll(&mut self, time: f64) {
         if self.scanned.is_none_or(|t| time - t > 2.0) {
             self.scanned = Some(time);
-            self.scan();
+            let mtime = std::fs::metadata("/dev/input").and_then(|m| m.modified()).ok();
+            if self.dir_mtime.is_none() || mtime != self.dir_mtime {
+                self.dir_mtime = mtime;
+                self.ignored.clear();
+                self.scan();
+            }
         }
         self.devices.retain_mut(Device::read);
     }
@@ -252,9 +261,11 @@ impl Evdev {
             .collect();
         paths.sort();
         for path in paths {
-            if !self.devices.iter().any(|d| d.path == path) {
+            if !self.devices.iter().any(|d| d.path == path) && !self.ignored.iter().any(|p| p == &path) {
                 if let Some(d) = Device::open(&path) {
                     self.devices.push(d);
+                } else {
+                    self.ignored.push(path);
                 }
             }
         }

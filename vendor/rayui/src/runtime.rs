@@ -633,29 +633,43 @@ impl Runtime {
         let mut deferred: Option<(usize, States)> = None;
         let focus = self.focus.and_then(|id| layout.index_of(id));
         let mut i = 0;
+        // Lean Workshop: keep the active scissor across consecutive siblings with the same
+        // clip rect so scrolling containers do not flush the render batch on every child.
+        let mut active_clip: Option<Rect> = None;
+        let set_clip = |p: &mut Painter, active: &mut Option<Rect>, want: Option<Rect>| {
+            if *active == want {
+                return;
+            }
+            if active.is_some() {
+                p.pop_clip();
+            }
+            if let Some(r) = want {
+                p.push_clip(r);
+            }
+            *active = want;
+        };
         // A focused leaf is drawn after its siblings so its ring is on top; a
         // focused container is drawn in place, under its children, and only
         // its ring waits (`ring_only`).
-        let draw_node = |p: &mut Painter, k: usize, states: States, ring_only: bool| {
+        let draw_node = |p: &mut Painter, active: &mut Option<Rect>, k: usize, states: States, ring_only: bool| {
             let n = &layout.nodes[k];
-            let clipped = n.clip != screen;
-            if clipped {
-                p.push_clip(n.clip);
-            }
             let container = n.end > k + 1;
-            if !ring_only {
+            let plain =
+                container || matches!(n.el.widget, Widget::None | Widget::Surface { .. } | Widget::Swatch { .. });
+            let draws_ring = states.focused && plain && (ring_only || !container);
+            let draws_widget = !ring_only && !matches!(n.el.widget, Widget::None);
+            if !draws_widget && !draws_ring {
+                return;
+            }
+            let want_clip = (n.clip != screen).then_some(n.clip);
+            set_clip(p, active, want_clip);
+            if draws_widget {
                 let states = if container { States { focused: false, ..states } } else { states };
                 let cx = DrawCx { states, anim: self.anim.get(&n.id).copied().unwrap_or(0.0), status, hints, swap_ab };
                 draw(p, &n.el.widget, n.rect, &cx);
             }
-            // Containers made focusable get the plain focus ring.
-            let plain =
-                container || matches!(n.el.widget, Widget::None | Widget::Surface { .. } | Widget::Swatch { .. });
-            if states.focused && plain && (ring_only || !container) {
+            if draws_ring {
                 p.focus_ring(n.rect.x, n.rect.y, n.rect.w, n.rect.h, p.theme.shape.medium, states.pop);
-            }
-            if clipped {
-                p.pop_clip();
             }
         };
         while i < layout.nodes.len() {
@@ -670,7 +684,7 @@ impl Runtime {
             let n = &layout.nodes[i];
             if n.el.layer != Layer::Normal {
                 if let Some((k, s)) = deferred.take() {
-                    draw_node(p, k, s, layout.nodes[k].end > k + 1);
+                    draw_node(p, &mut active_clip, k, s, layout.nodes[k].end > k + 1);
                 }
             }
             if n.clip.is_empty() || n.rect.intersect(&n.clip.grow(24.0)).is_empty() && n.end == i + 1 {
@@ -696,17 +710,18 @@ impl Runtime {
             let states = self.states(layout, i, disabled_until.is_some(), now);
             if Some(i) == focus && states.focused {
                 if n.end > i + 1 {
-                    draw_node(p, i, states, false);
+                    draw_node(p, &mut active_clip, i, states, false);
                 }
                 deferred = Some((i, states));
             } else {
-                draw_node(p, i, states, false);
+                draw_node(p, &mut active_clip, i, states, false);
             }
             i += 1;
         }
         if let Some((k, s)) = deferred.take() {
-            draw_node(p, k, s, layout.nodes[k].end > k + 1);
+            draw_node(p, &mut active_clip, k, s, layout.nodes[k].end > k + 1);
         }
+        set_clip(p, &mut active_clip, None);
         p.opacity = 1.0;
         p.origin = (0.0, 0.0);
     }
