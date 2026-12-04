@@ -281,8 +281,8 @@ pub fn draw_goals(p: &mut Painter, r: Rect, goals: &[String], lang: Lang, solved
     p.push_clip(body);
     match goals.first() {
         None => {
-            let pulse = 1.0 + 0.04 * (t * 3.0).sin() as f32;
-            p.text_center(solved_label, body.cx(), body.cy(), 34.0 * pulse, Weight::Display, OK);
+            let pulse = 0.5 + 0.5 * (t * 3.0).sin() as f32;
+            p.text_center(solved_label, body.cx(), body.cy(), 34.0, Weight::Display, mix(OK, PAPER, 0.22 * pulse));
         }
         Some(goal) => {
             let max = ((body.h - 8.0) / MONO_LINE).floor().max(1.0) as usize;
