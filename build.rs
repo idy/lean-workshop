@@ -5,6 +5,9 @@ fn main() {
     println!("cargo:rerun-if-env-changed=GIZLET_RAYLIB_LIB");
     println!("cargo:rerun-if-changed=content");
     println!("cargo:rerun-if-changed=data");
+    if let Ok(target) = std::env::var("TARGET") {
+        println!("cargo:rustc-env=LW_TARGET={target}");
+    }
     if std::env::var_os("CARGO_FEATURE_GIZLET_OS").is_none() {
         return;
     }

@@ -107,10 +107,10 @@ fn draw_sim(p: &mut Painter, r: Rect, level: &Level, sim: &Sim, holes: &[Option<
             let a = holes.first().cloned().flatten().unwrap_or_else(|| "?".into());
             let b = holes.get(1).cloned().flatten().unwrap_or_else(|| "?".into());
             let line = format!("({a} || {b}) = {a}");
-            let w = p.measure(&line, 22.0, Weight::Mono);
+            let w = crate::mono::measure(p, &line, 22.0);
             let y = r.bottom() - 34.0;
             p.rect(r.cx() - w / 2.0 - 10.0, y - 18.0, w + 20.0, 36.0, 8.0, alpha(INK, 0.7));
-            p.text_center(&line, r.cx(), y, 22.0, Weight::Mono, PAPER);
+            crate::mono::text_center(p, &line, r.cx(), y, 22.0, PAPER);
         }
         Machine::Robot => {
             let turn = ((now - sim.turned_at) / 0.4).clamp(0.0, 1.0) as f32;
@@ -182,10 +182,10 @@ fn draw_cases(p: &mut Painter, r: Rect, level: &Level, goals: &[String], solved:
         }
         if !tags.is_empty() && !solved {
             let label = tags.join(" · ");
-            let w = p.measure(&label, 20.0, Weight::Mono) + 16.0;
+            let w = crate::mono::measure(p, &label, 20.0) + 16.0;
             let ly = cy + size * 0.5 + 4.0;
             p.rect(cx - w / 2.0, ly, w, 28.0, 8.0, alpha(INK, 0.75));
-            p.text_center(&label, cx, ly + 14.0, 20.0, Weight::Mono, PAPER);
+            crate::mono::text_center(p, &label, cx, ly + 14.0, 20.0, PAPER);
         }
     }
     if solved {
@@ -235,8 +235,7 @@ fn holes_panel(g: &Game, h: &Holes) -> Element<Msg> {
     for line in level.shown_code().lines() {
         let mut segs: Vec<Element<Msg>> = Vec::new();
         let mut rest = line;
-        loop {
-            let Some(open) = rest.find('{') else { break };
+        while let Some(open) = rest.find('{') {
             let Some(close) = rest[open..].find('}').map(|c| c + open) else { break };
             let Ok(k) = rest[open + 1..close].parse::<usize>() else { break };
             if open > 0 {
@@ -302,7 +301,7 @@ fn code_text(s: &str) -> Element<Msg> {
                 Style::Dim => rgb(0x8f8574),
                 _ => PAPER,
             };
-            x += p.text(text, x, r.y + 2.0, MONO, Weight::Mono, c);
+            x += crate::mono::text(p, text, x, r.y + 2.0, MONO, c);
         }
     })
     .size(Size::Fixed(w), Size::Fixed(MONO_LINE))
@@ -319,7 +318,7 @@ fn draw_hole(p: &mut Painter, r: Rect, line: &Line, focused: bool, filled: bool,
         p.outline(hx, hy, hw, hh, 6.0, 2.0, alpha(BRASS, 0.45));
     }
     let text = &line.parts[0].0;
-    p.text(text, hx + 6.0, r.y + 2.0, MONO, Weight::Mono, if filled { rgb(0xf0b26a) } else { rgb(0x8f8574) });
+    crate::mono::text(p, text, hx + 6.0, r.y + 2.0, MONO, if filled { rgb(0xf0b26a) } else { rgb(0x8f8574) });
 }
 
 fn checks_panel(g: &Game, h: &Holes) -> Element<Msg> {
@@ -417,10 +416,28 @@ fn card_rows(g: &Game, pr: &Proof, width: f32) -> Vec<Element<Msg>> {
     rows.into_iter().map(|r| row(r).gap(12.0).fill_width().justify(Justify::Center)).collect()
 }
 
+/// A wrapped block of monospaced Lean text for dialogs.
+fn mono_block(body: &str, size: f32) -> Element<Msg> {
+    let content_w = ((viewport().0 - 80.0).min(680.0) - 76.0).max(200.0);
+    let cols = ((content_w / (size * ADVANCE)).floor() as usize).max(20);
+    let lines: Vec<String> = body.lines().flat_map(|l| common::wrap_code(l, cols)).collect();
+    let line_h = size * 1.35;
+    let height = (lines.len().max(1) as f32) * line_h;
+    custom(move |p, r, _| {
+        let fg = p.colors().on_surface;
+        let mut y = r.y;
+        for line in &lines {
+            crate::mono::text(p, line, r.x, y, size, fg);
+            y += line_h;
+        }
+    })
+    .fill_width()
+    .height(Size::Fixed(height))
+}
+
 /// Lean's own words, and all the goals.
 pub fn details(g: &Game) -> Element<Msg> {
     let lang = g.lang;
-    let mono = rayui::theme::TextStyle::new(24.0, Weight::Mono);
     let mut content: Vec<Element<Msg>> = Vec::new();
     let mut lean_lines: Vec<String> = Vec::new();
     if let Some(l) = &g.say.lean {
@@ -449,7 +466,7 @@ pub fn details(g: &Game) -> Element<Msg> {
         content.push(text(ui(lang, "details.no_message")).role(Role::OnSurfaceVariant).wrap().fill_width());
     }
     for l in lean_lines {
-        content.push(text(l).text_style(mono).wrap().fill_width());
+        content.push(mono_block(&l, 24.0));
     }
     content.push(text(ui(lang, "details.goals")).style(Type::BodyStrong));
     if goals.is_empty() {
@@ -457,7 +474,7 @@ pub fn details(g: &Game) -> Element<Msg> {
     }
     for (i, goal) in goals.iter().enumerate() {
         content.push(text(format!("{} {}", ui(lang, "details.goal"), i + 1)).role(Role::Primary));
-        content.push(text(goal.clone()).text_style(mono).wrap().fill_width());
+        content.push(mono_block(goal, 24.0));
     }
     dialog(ui(lang, "details.title"), "")
         .content(column(content).gap(10.0).fill_width())

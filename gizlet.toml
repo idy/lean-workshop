@@ -1,6 +1,6 @@
 id = "io.github.idy.lean-workshop"
 name = "Lean Workshop"
-version = "0.1.1"
+version = "0.1.2"
 kind = "app"
 category = "game"
 description = "Fix broken machines with rule cards and proof cards, and learn to write and prove things in Lean 4. Every verdict comes from the real Lean compiler, with a museum of famous proofs and a workshop for your own."

@@ -30,15 +30,17 @@ CI regenerates the file and fails if it differs from the committed one. It also 
 
 | Button | Keyboard | Does |
 | --- | --- | --- |
-| D-pad | Arrow keys | Move; left and right change a value or step a proof |
-| A | Enter, Space | Use a card, ask Lean, open |
-| B | Escape, Backspace | Back |
-| X | Tab, I | Lean's own words; rename a value in the Workshop |
+| D-pad | Arrows, W A S D | Move; left and right change a value or step a proof |
+| A | Space, Enter, K | Use a card, ask Lean, open |
+| B | Backspace, J | Back |
+| X | I | Lean's own words; rename a value in the Workshop |
 | Y | U | Try the machine, undo a step, open the backpack, step back |
-| L / R | Q / E | Previous or next station or hall |
-| START | = | A hint in a level; settings on the map |
+| L1 / R1 | Q / E | Previous or next station or hall |
+| L2 / R2 | Z / C | — |
+| Select | O | — |
+| Start | P | A hint in a level; settings on the map |
 
-The A/B swap from the Launcher (`GIZLET_SWAP_AB`) is followed. Text is English or Simplified Chinese, from `GIZLET_LANG`; Lean code is never translated. Progress, settings and Workshop projects are saved in `GIZLET_SAVE_DIR` (`progress.json`, exports in `workshop/`).
+Controls come from [gizlet-device-input](https://github.com/gizlet/device-input) through [rayui](https://github.com/gizlet/rayui): custom desktop mappings (`GIZLET_INPUT_CONFIG`) and the Launcher's A/B swap (`GIZLET_SWAP_AB`) are followed automatically, and Escape, Tab, F1–F12 and modifier keys stay free for the system. Text is English or Simplified Chinese, from `GIZLET_LANG`; Lean code is never translated. Progress, settings and Workshop projects are saved in `GIZLET_SAVE_DIR` (`progress.json`, exports in `workshop/`).
 
 ## Screens of every size
 
@@ -86,8 +88,9 @@ On Linux the desktop build needs the X11 and GL development packages raylib-sys 
 | `src/explain.rs` | Lean's messages in plain words |
 | `src/app.rs`, `src/views/` | The app's state and its screens |
 | `src/art.rs`, `src/fx.rs` | Kaka, the machines and the map; effects |
+| `src/mono.rs`, `fonts/` | Bundled JuliaMono Medium subset and monospaced code rendering |
+| `src/sound.rs` | Synthesized game feedback tones (alongside upstream [rayui](https://github.com/gizlet/rayui) UI sounds) |
 | `src/fit.rs` | The text-fit test |
-| `vendor/rayui` | rayui v0.1.1 with the Lean Workshop additions for JuliaMono, game sounds, `RAYUI_PROFILE` and CJK line breaking |
 | `store/` | The Store's icon, cover, screenshots and about pages |
 
 ## The agreed goal

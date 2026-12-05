@@ -65,13 +65,15 @@ for target in "$@"; do
     out=dist/lean-workshop-$target
     rm -rf "$out"
     mkdir -p "$out/bin" "$out/licenses"
+    rayui_dir=$(cargo metadata --locked --format-version 1 --filter-platform "$target" |
+        "$python" -c 'import json, pathlib, sys; print(next(pathlib.Path(p["manifest_path"]).parent.as_posix() for p in json.load(sys.stdin)["packages"] if p["name"] == "rayui"))')
     cp "$target_dir/$target/release/$exe" "$out/bin/$exe"
     cp LICENSE "$out/licenses/lean-workshop-MIT.txt"
-    cp vendor/rayui/LICENSE "$out/licenses/rayui-MIT.txt"
-    cp vendor/rayui/fonts/Inter-OFL.txt "$out/licenses/inter-OFL.txt"
-    cp vendor/rayui/fonts/SpaceGrotesk-OFL.txt "$out/licenses/space-grotesk-OFL.txt"
-    cp vendor/rayui/fonts/DroidSansFallback-LICENSE.txt "$out/licenses/droid-sans-fallback-Apache-2.0.txt"
-    cp vendor/rayui/fonts/JuliaMono-OFL.txt "$out/licenses/juliamono-OFL.txt"
+    cp "$rayui_dir/LICENSE" "$out/licenses/rayui-MIT.txt"
+    cp "$rayui_dir/fonts/Inter-OFL.txt" "$out/licenses/inter-OFL.txt"
+    cp "$rayui_dir/fonts/SpaceGrotesk-OFL.txt" "$out/licenses/space-grotesk-OFL.txt"
+    cp "$rayui_dir/fonts/DroidSansFallback-LICENSE.txt" "$out/licenses/droid-sans-fallback-Apache-2.0.txt"
+    cp fonts/JuliaMono-OFL.txt "$out/licenses/juliamono-OFL.txt"
     cp ASSETS.md "$out/licenses/ASSETS.md"
     cp licenses/* "$out/licenses/"
     "$python" scripts/pack.py "$out" "$target"

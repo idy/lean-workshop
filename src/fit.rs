@@ -5,19 +5,70 @@
 use crate::content::{content, ui, Lang, T};
 use crate::content::{Edge, LevelData};
 use crate::explain::explain;
-use crate::views::common::{self, speech_lines, speech_text_width, COLUMNS, MONO, PAD, SPEECH_SIZE};
-use rayui::paint::{wrap, Measure};
+use crate::views::common::{self, speech_lines, speech_text_width, wrap_text, COLUMNS, MONO, PAD, SPEECH_SIZE};
+use rayui::paint::Measure;
 use rayui::platform::fonts::Weight;
-
-static INTER: &[u8] = include_bytes!("../vendor/rayui/fonts/Inter-Regular.ttf");
-static INTER_BOLD: &[u8] = include_bytes!("../vendor/rayui/fonts/Inter-SemiBold.ttf");
-static GROTESK: &[u8] = include_bytes!("../vendor/rayui/fonts/SpaceGrotesk-Bold.ttf");
-static DROID: &[u8] = include_bytes!("../vendor/rayui/fonts/DroidSansFallbackFull.ttf");
-static MONO_FONT: &[u8] = include_bytes!("../vendor/rayui/fonts/JuliaMono-Medium.ttf");
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 
 /// The logical screen at 640×480.
 const VW: f32 = 960.0;
 const MARGIN: f32 = 26.0;
+
+#[derive(Clone, Copy)]
+enum FontKind {
+    Ui(Weight),
+    Mono,
+}
+
+struct BundledBytes {
+    inter: Vec<u8>,
+    inter_bold: Vec<u8>,
+    grotesk: Vec<u8>,
+    droid: Vec<u8>,
+}
+
+fn rayui_fonts_dir() -> PathBuf {
+    let cargo = std::env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
+    let manifest = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+    let out = std::process::Command::new(cargo)
+        .args([
+            "metadata",
+            "--locked",
+            "--offline",
+            "--format-version",
+            "1",
+            "--filter-platform",
+            env!("LW_TARGET"),
+            "--manifest-path",
+        ])
+        .arg(&manifest)
+        .output()
+        .expect("cargo metadata runs");
+    assert!(out.status.success(), "cargo metadata failed: {}", String::from_utf8_lossy(&out.stderr));
+    let meta: serde_json::Value = serde_json::from_slice(&out.stdout).expect("valid cargo metadata json");
+    let manifest_path = meta["packages"]
+        .as_array()
+        .expect("packages array")
+        .iter()
+        .find(|p| p["name"].as_str() == Some("rayui"))
+        .and_then(|p| p["manifest_path"].as_str())
+        .expect("rayui package in cargo metadata");
+    Path::new(manifest_path).parent().expect("rayui dir").join("fonts")
+}
+
+fn bundled_bytes() -> &'static BundledBytes {
+    static BYTES: OnceLock<BundledBytes> = OnceLock::new();
+    BYTES.get_or_init(|| {
+        let dir = rayui_fonts_dir();
+        BundledBytes {
+            inter: std::fs::read(dir.join("Inter-Regular.ttf")).expect("read Inter-Regular.ttf"),
+            inter_bold: std::fs::read(dir.join("Inter-SemiBold.ttf")).expect("read Inter-SemiBold.ttf"),
+            grotesk: std::fs::read(dir.join("SpaceGrotesk-Bold.ttf")).expect("read SpaceGrotesk-Bold.ttf"),
+            droid: std::fs::read(dir.join("DroidSansFallbackFull.ttf")).expect("read DroidSansFallbackFull.ttf"),
+        }
+    })
+}
 
 struct Face<'a> {
     face: ttf_parser::Face<'a>,
@@ -48,18 +99,20 @@ struct Fonts<'a> {
     system_ui: bool,
 }
 
-impl Measure for Fonts<'_> {
-    fn text_width(&mut self, text: &str, size: f32, weight: Weight) -> f32 {
-        let latin = match weight {
-            Weight::Regular => &self.regular,
-            Weight::Bold => &self.bold,
-            Weight::Display => &self.display,
-            Weight::Mono => &self.mono,
+impl Fonts<'_> {
+    fn width_for(&self, text: &str, size: f32, kind: FontKind) -> f32 {
+        let (latin, is_mono) = match kind {
+            FontKind::Ui(Weight::Regular) => (&self.regular, false),
+            FontKind::Ui(Weight::Bold) => (&self.bold, false),
+            FontKind::Ui(Weight::Display) => (&self.display, false),
+            FontKind::Mono => (&self.mono, true),
         };
         text.chars()
             .map(|c| {
-                let face = if (c as u32) < 0x2E80 || (self.system_ui && weight != Weight::Mono) {
+                let face = if (c as u32) < 0x2E80 {
                     latin
+                } else if self.system_ui {
+                    if is_mono { &self.regular } else { latin }
                 } else {
                     &self.cjk
                 };
@@ -69,13 +122,20 @@ impl Measure for Fonts<'_> {
     }
 }
 
+impl Measure for Fonts<'_> {
+    fn text_width(&mut self, text: &str, size: f32, weight: Weight) -> f32 {
+        self.width_for(text, size, FontKind::Ui(weight))
+    }
+}
+
 fn fonts() -> Fonts<'static> {
+    let b = bundled_bytes();
     Fonts {
-        regular: Face::new(INTER),
-        bold: Face::new(INTER_BOLD),
-        display: Face::new(GROTESK),
-        mono: Face::new(MONO_FONT),
-        cjk: Face::new(DROID),
+        regular: Face::new(&b.inter),
+        bold: Face::new(&b.inter_bold),
+        display: Face::new(&b.grotesk),
+        mono: Face::new(crate::mono::FONT_BYTES),
+        cjk: Face::new(&b.droid),
         system_ui: false,
     }
 }
@@ -146,15 +206,15 @@ fn museum_sayings(lang: Lang) -> Vec<String> {
 fn check_speech(m: &mut Fonts, texts: &[String], box_w: f32, bad: &mut Vec<String>) {
     let w = speech_text_width(box_w);
     for t in texts {
-        let lines = wrap(m, t, w, SPEECH_SIZE, Weight::Regular);
+        let lines = wrap_text(m, t, w, SPEECH_SIZE, Weight::Regular);
         if lines.len() > speech_lines() {
             bad.push(format!("speech has {} lines (max {}): {t}", lines.len(), speech_lines()));
         }
     }
 }
 
-fn check_width(m: &mut Fonts, what: &str, text: &str, max: f32, size: f32, weight: Weight, bad: &mut Vec<String>) {
-    let w = m.text_width(text, size, weight);
+fn check_width(m: &mut Fonts, what: &str, text: &str, max: f32, size: f32, kind: FontKind, bad: &mut Vec<String>) {
+    let w = m.width_for(text, size, kind);
     if w > max {
         bad.push(format!("{what} is {w:.0} wide (max {max:.0}): {text}"));
     }
@@ -194,11 +254,19 @@ fn check_layout(mut m: Fonts<'_>) {
     let museum_right = VW - 2.0 * MARGIN - museum_left() - 12.0;
     for level in &content().journey.levels {
         for t in both(&level.title) {
-            check_width(&mut m, &format!("{} title", level.id), t, tile_w, 32.0, Weight::Display, &mut bad);
+            check_width(&mut m, &format!("{} title", level.id), t, tile_w, 32.0, FontKind::Ui(Weight::Display), &mut bad);
         }
         for check in &level.checks {
             for t in both(&check.say) {
-                check_width(&mut m, &format!("{} check", level.id), t, right - PAD * 2.0 - 34.0, 26.0, Weight::Regular, &mut bad);
+                check_width(
+                    &mut m,
+                    &format!("{} check", level.id),
+                    t,
+                    right - PAD * 2.0 - 34.0,
+                    26.0,
+                    FontKind::Ui(Weight::Regular),
+                    &mut bad,
+                );
             }
         }
         // Code with the longest option in every hole, and proof headers.
@@ -216,28 +284,28 @@ fn check_layout(mut m: Fonts<'_>) {
             if l.chars().count() > COLUMNS {
                 bad.push(format!("{} code line over {COLUMNS} columns: {l}", level.id));
             }
-            check_width(&mut m, &format!("{} code", level.id), &l, right - PAD * 2.0, MONO, Weight::Mono, &mut bad);
+            check_width(&mut m, &format!("{} code", level.id), &l, right - PAD * 2.0, MONO, FontKind::Mono, &mut bad);
         }
     }
     for ex in &content().museum.exhibits {
         let mut code: Vec<String> = ex.header_lines().iter().map(|s| s.to_string()).collect();
         code.extend(ex.steps.iter().map(|s| format!("  {}", s.tac)));
         for l in code {
-            check_width(&mut m, &format!("{} code", ex.id), &l, museum_right - PAD * 2.0, MONO, Weight::Mono, &mut bad);
+            check_width(&mut m, &format!("{} code", ex.id), &l, museum_right - PAD * 2.0, MONO, FontKind::Mono, &mut bad);
         }
     }
     // Lean's goals wrap to the panel's columns.
     for data in content().lean.exhibits.values() {
         for g in data.states.iter().flatten() {
             for l in g.lines().flat_map(|l| common::wrap_code(l, COLUMNS)) {
-                check_width(&mut m, "goal", &l, museum_right - PAD * 2.0, MONO, Weight::Mono, &mut bad);
+                check_width(&mut m, "goal", &l, museum_right - PAD * 2.0, MONO, FontKind::Mono, &mut bad);
             }
         }
     }
     // The map's blurbs sit on one line across the map.
     for key in ["map.journey_blurb", "map.museum_blurb", "map.workshop_blurb"] {
         for lang in langs() {
-            check_width(&mut m, key, ui(lang, key), VW - 2.0 * MARGIN - 40.0, 26.0, Weight::Regular, &mut bad);
+            check_width(&mut m, key, ui(lang, key), VW - 2.0 * MARGIN - 40.0, 26.0, FontKind::Ui(Weight::Regular), &mut bad);
         }
     }
     assert!(bad.is_empty(), "{} strings do not fit:\n{}", bad.len(), bad.join("\n"));
@@ -245,8 +313,8 @@ fn check_layout(mut m: Fonts<'_>) {
 
 #[test]
 fn the_measure_matches_monospace_advance() {
-    let mut m = fonts();
-    let w = m.text_width("abcdefghij", MONO, Weight::Mono);
+    let m = fonts();
+    let w = m.width_for("abcdefghij", MONO, FontKind::Mono);
     let per = w / 10.0 / MONO;
     assert!((per - crate::views::level::ADVANCE).abs() < 0.05, "JuliaMono advance is {per}");
     for symbol in " →∀⊢ℕ⟨⟩↔¬∧".chars() {

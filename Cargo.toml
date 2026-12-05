@@ -1,6 +1,6 @@
 [package]
 name = "lean-workshop"
-version = "0.1.1"
+version = "0.1.2"
 description = "Lean Workshop · 机关工坊: learn Lean 4 by fixing machines, on Gizlet handhelds and desktops"
 edition = "2021"
 license = "MIT"
@@ -14,11 +14,11 @@ path = "src/main.rs"
 
 [features]
 # Gizlet OS: link Gizlet runtime 1's libraylib.so (DRM, OpenGL ES) and read the
-# handheld's controls from evdev. See build.rs.
+# handheld's controls from evdev via gizlet-device-input. See build.rs.
 gizlet-os = ["rayui/gizlet-os"]
 
 [dependencies]
-rayui = { path = "vendor/rayui" }
+rayui = { git = "https://github.com/gizlet/rayui", tag = "v0.4.1" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 toml = { version = "0.8", default-features = false, features = ["parse"] }

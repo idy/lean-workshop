@@ -83,7 +83,7 @@ pub fn view(g: &Game) -> Page<Msg> {
         .filter(|(_, l)| l.station == station.id)
         .map(|(i, l)| tile(g, i, l))
         .collect();
-    let columns = if viewport().0 >= 1150.0 { 3 } else { 3 };
+    let columns = 3;
     let body = column([
         text(station.blurb.get(lang)).role(Role::OnSurfaceVariant).wrap().fill_width(),
         grid(columns, tiles).gap(14.0).fill_width(),
@@ -120,17 +120,17 @@ pub fn backpack(g: &Game) -> Page<Msg> {
                 p.rect(r.x, r.y, r.w, r.h, 14.0, col.surface);
                 p.rect(r.x, r.y, 8.0, r.h, 4.0, if got { TEAL } else { col.outline });
                 if got {
-                    p.text(&name, r.x + 24.0, r.y + 14.0, MONO, Weight::Mono, BRASS_LIGHT);
+                    crate::mono::text(p, &name, r.x + 24.0, r.y + 14.0, MONO, BRASS_LIGHT);
                     p.text_right(&from, r.right() - 18.0, r.y + 30.0, 22.0, Weight::Regular, col.on_surface_variant);
                     let code: Vec<Line> = lines.iter().map(Line::plain).collect();
                     let mut y = r.y + 54.0;
                     for l in &code {
                         let text: String = l.parts.iter().map(|(s, _)| s.as_str()).collect();
-                        p.text(&text, r.x + 24.0, y, MONO, Weight::Mono, PAPER);
+                        crate::mono::text(p, &text, r.x + 24.0, y, MONO, PAPER);
                         y += MONO_LINE;
                     }
                 } else {
-                    p.text_mid("? ? ?", r.x + 24.0, r.cy(), MONO, Weight::Mono, col.faint);
+                    crate::mono::text_mid(p, "? ? ?", r.x + 24.0, r.cy(), MONO, col.faint);
                     p.text_right(&from, r.right() - 18.0, r.cy(), 22.0, Weight::Regular, col.faint);
                 }
             })

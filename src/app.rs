@@ -4,6 +4,7 @@ use crate::content::{content, ui, Kind, Lang, Machine};
 use crate::fx::{Effects, Kind as FxKind};
 use crate::play::{Applied, Play, Session};
 use crate::save::{self, Save};
+use crate::sound::{self, GameSfx};
 use crate::workshop::{Card, Outcome, Project, Property, PRESETS};
 use rayui::prelude::*;
 use std::path::PathBuf;
@@ -187,9 +188,15 @@ impl Game {
         index == 0 || content().journey.levels.get(index - 1).is_some_and(|l| self.save.solved(&l.id))
     }
 
-    pub fn open_level(&mut self, index: usize, cx: &mut Cx) {
+    fn play_sfx(&self, sfx: GameSfx) {
+        if self.save.settings.sounds {
+            sound::play(sfx);
+        }
+    }
+
+    pub fn open_level(&mut self, index: usize) {
         if self.start_level(index) {
-            cx.play(Sfx::Open);
+            self.play_sfx(GameSfx::Open);
         }
     }
 
@@ -226,7 +233,7 @@ impl Game {
         self.fx.add(FxKind::Confetti, cx.now);
         self.say.mood = crate::art::Mood::Happy;
         self.overlay = Overlay::Solved { stars };
-        cx.play(Sfx::Solved);
+        self.play_sfx(GameSfx::Solved);
     }
 
     fn refuse(&mut self, lean: String, cx: &mut Cx) {
@@ -237,7 +244,7 @@ impl Game {
             crate::explain::explain(self.lang, &lean)
         };
         self.say = Say { text, mood: crate::art::Mood::Worried, lean: Some(lean) };
-        cx.play(Sfx::Refuse);
+        self.play_sfx(GameSfx::Refuse);
     }
 
     fn run(&mut self, cx: &mut Cx) {
@@ -245,7 +252,7 @@ impl Game {
         let Some(Session { play: Play::Holes(h), .. }) = &mut self.session else { return };
         if h.complete().is_none() {
             self.say = Say { text: ui(lang, "level.fill_first").into(), mood: crate::art::Mood::Worried, lean: None };
-            cx.play(Sfx::Refuse);
+            self.play_sfx(GameSfx::Refuse);
             return;
         }
         let run = h.run().cloned();
@@ -367,7 +374,7 @@ impl Game {
                 }
             }
         }
-        cx.play(Sfx::Step);
+        self.play_sfx(GameSfx::Step);
     }
 
     fn card(&mut self, card: usize, cx: &mut Cx) {
@@ -391,7 +398,7 @@ impl Game {
                     mood: crate::art::Mood::Idle,
                     lean: None,
                 };
-                cx.play(Sfx::Step);
+                self.play_sfx(GameSfx::Step);
             }
             Applied::Solved => {
                 self.fx.add(FxKind::Gears, cx.now);
@@ -402,7 +409,7 @@ impl Game {
             Applied::TooDeep => {
                 self.fx.add(FxKind::Smoke, cx.now);
                 self.say = Say { text: ui(lang, "explain.too_deep").into(), mood: crate::art::Mood::Worried, lean: None };
-                cx.play(Sfx::Refuse);
+                self.play_sfx(GameSfx::Refuse);
             }
         }
     }
@@ -436,6 +443,12 @@ impl Game {
     }
 }
 
+impl Drop for Game {
+    fn drop(&mut self) {
+        crate::mono::clear();
+    }
+}
+
 impl App for Game {
     type Msg = Msg;
 
@@ -452,7 +465,9 @@ impl App for Game {
     }
 
     fn seed_text(&self) -> Vec<String> {
-        crate::views::seed_text(self.lang)
+        let texts = crate::views::seed_text(self.lang);
+        crate::mono::seed(&texts);
+        texts
     }
 
     fn tick(&mut self, cx: &mut Cx) -> bool {
@@ -498,13 +513,13 @@ impl App for Game {
             Msg::MapEnter => {
                 let route = [Route::Journey, Route::Museum, Route::Workshop][self.map_sel].clone();
                 self.nav.push(route);
-                cx.play(Sfx::Open);
+                self.play_sfx(GameSfx::Open);
             }
             Msg::OpenSettings => self.nav.push(Route::Settings),
             Msg::JourneyTab(t) => self.journey_tab = t,
             Msg::OpenLevel(i) => {
                 if self.unlocked(i) {
-                    self.open_level(i, cx);
+                    self.open_level(i);
                 } else {
                     self.show(ui(lang, "journey.locked"));
                 }
@@ -517,7 +532,7 @@ impl App for Game {
                 self.step_from = 0;
                 self.step_at = f64::NEG_INFINITY;
                 self.nav.push(Route::Exhibit);
-                cx.play(Sfx::Open);
+                self.play_sfx(GameSfx::Open);
             }
             Msg::HoleAdjust(i, d) => {
                 if let Some(Session { play: Play::Holes(h), .. }) = &mut self.session {
@@ -550,14 +565,14 @@ impl App for Game {
             Msg::NextLevel => {
                 let next = self.level_index + 1;
                 if next < content().journey.levels.len() && self.unlocked(next) {
-                    self.open_level(next, cx);
+                    self.open_level(next);
                 } else {
                     self.overlay = Overlay::None;
                     self.session = None;
                     self.nav.pop();
                 }
             }
-            Msg::Replay => self.open_level(self.level_index, cx),
+            Msg::Replay => self.open_level(self.level_index),
             Msg::Step(d) => {
                 let Some(ex) = content().museum.exhibits.get(self.exhibit) else { return };
                 let max = ex.steps.len();
@@ -568,13 +583,17 @@ impl App for Game {
                     self.step = next;
                     if next == max {
                         self.fx.add(FxKind::Stamp, cx.now);
-                        cx.play(Sfx::Solved);
+                        self.play_sfx(GameSfx::Solved);
                         if self.save.seen.insert(ex.id.clone()) {
                             self.persist();
                         }
                     } else {
                         self.fx.add(FxKind::Gears, cx.now);
-                        cx.play(if d > 0 { Sfx::Step } else { Sfx::Back });
+                        if d > 0 {
+                            self.play_sfx(GameSfx::Step);
+                        } else {
+                            cx.play(Sfx::Back);
+                        }
                     }
                 }
             }
@@ -610,19 +629,19 @@ impl App for Game {
                 match p.outcome_of(&cards) {
                     Outcome::Refused(_, _) => {
                         self.fx.add(FxKind::Smoke, cx.now);
-                        cx.play(Sfx::Refuse);
+                        self.play_sfx(GameSfx::Refuse);
                         self.show(ui(lang, "workshop.refused"));
                     }
                     Outcome::Proved => {
                         self.edit_project(|p| p.proof = cards);
                         self.fx.add(FxKind::Stamp, cx.now);
                         self.fx.add(FxKind::Confetti, cx.now);
-                        cx.play(Sfx::Solved);
+                        self.play_sfx(GameSfx::Solved);
                     }
                     Outcome::Open(_) => {
                         self.edit_project(|p| p.proof = cards);
                         self.fx.add(FxKind::Gears, cx.now);
-                        cx.play(Sfx::Step);
+                        self.play_sfx(GameSfx::Step);
                     }
                 }
             }

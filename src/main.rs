@@ -11,8 +11,10 @@ mod explain;
 #[cfg(test)]
 mod fit;
 mod fx;
+mod mono;
 mod play;
 mod save;
+mod sound;
 mod views;
 mod workshop;
 
@@ -40,6 +42,7 @@ fn main() {
         }
         return;
     }
+    let capturing = std::env::var_os("LW_CAPTURE").is_some();
     let game = match std::env::var("LW_CAPTURE") {
         Ok(scene) => match capture::setup(&scene, lang()) {
             Ok(g) => g,
@@ -50,5 +53,8 @@ fn main() {
         },
         Err(_) => app::Game::new(lang(), save::dir()),
     };
+    // Open game audio before rayui::run (skipped during headless capture) so
+    // custom game tones coexist with rayui's UI sound player without races.
+    let _audio = (!capturing).then(sound::GameAudio::open);
     rayui::run(game);
 }
