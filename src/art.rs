@@ -210,7 +210,7 @@ pub fn gremlin(p: &mut Painter, cx: f32, cy: f32, s: f32, beaten: f32, t: f64) {
     p.line(sx + 30.0 * u, cy + 10.0 * u, sx + 52.0 * u, cy + 4.0 * u, 3.0 * u, PLUM);
     p.rect(sx - 12.0 * u, cy - 4.0 * u, 50.0 * u, 34.0 * u, 4.0 * u, PAPER);
     let mark = if run > 0.0 { "✗" } else { "∀" };
-    p.text_center(mark, sx + 13.0 * u, cy + 13.0 * u, 24.0 * u, Weight::Mono, if run > 0.0 { BAD } else { INK });
+    crate::mono::text_center(p, mark, sx + 13.0 * u, cy + 13.0 * u, 24.0 * u, if run > 0.0 { BAD } else { INK });
 }
 
 /// Compass directions in Lean's order: north, east, south, west.
@@ -276,7 +276,7 @@ pub fn dominoes(p: &mut Painter, x: f32, y: f32, w: f32, h: f32, fallen: f32, la
         p.rect_rot(cx, cy, dw, dh, deg, c);
         if labels {
             let label = if i == n - 1 { "…".to_string() } else { i.to_string() };
-            p.text_center(&label, fx, base + 18.0, 18.0, Weight::Mono, rgb(0xbfb19c));
+            crate::mono::text_center(p, &label, fx, base + 18.0, 18.0, rgb(0xbfb19c));
         }
     }
 }
@@ -338,7 +338,7 @@ pub fn barber(p: &mut Painter, x: f32, y: f32, w: f32, h: f32, step: usize, t: f
             p.circle(ex, ly, 26.0 * u, c);
             let mark = if done { "✗" } else if i == 0 { "✓" } else { "✗" };
             let label = if done { "⊥" } else { mark };
-            p.text_center(label, ex, ly, 28.0 * u, Weight::Mono, PAPER);
+            crate::mono::text_center(p, label, ex, ly, 28.0 * u, PAPER);
         }
     }
 }
@@ -396,7 +396,7 @@ pub fn museum(p: &mut Painter, cx: f32, cy: f32, s: f32) {
     let u = s / 100.0;
     p.triangle((cx - 64.0 * u, cy - 30.0 * u), (cx + 64.0 * u, cy - 30.0 * u), (cx, cy - 62.0 * u), PAPER);
     p.triangle((cx - 48.0 * u, cy - 34.0 * u), (cx + 48.0 * u, cy - 34.0 * u), (cx, cy - 54.0 * u), rgb(0xd9ccb6));
-    p.text_center("∀", cx, cy - 42.0 * u, 16.0 * u, Weight::Mono, INK);
+    crate::mono::text_center(p, "∀", cx, cy - 42.0 * u, 16.0 * u, INK);
     p.rect(cx - 64.0 * u, cy - 30.0 * u, 128.0 * u, 8.0 * u, 1.0, PAPER);
     for i in 0..5 {
         let x = cx - 52.0 * u + i as f32 * 26.0 * u;

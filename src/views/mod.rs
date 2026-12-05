@@ -93,8 +93,11 @@ pub fn seed_text(lang: Lang) -> Vec<String> {
         });
         out.extend(p.values.iter().map(|v| format!("{}{}", v.1, v.2)));
     }
-    // Lean's symbols, in the code face.
-    out.push("→←↔∀∃∧∨¬≠≤≥⊢⟨⟩ℕ✝⊥⋯⋮✓✗★·×".into());
+    for prop in crate::workshop::Property::ALL {
+        out.push(prop.describe(lang));
+    }
+    // Compass directions, app title, boss crown, Lean guillemets and symbols.
+    out.push("北东南西 Lean Workshop · 机关工坊 ♛«»→←↔∀∃∧∨¬≠≤≥⊢⟨⟩ℕ✝⊥⋯⋮✓✗★·×".into());
     out
 }
 

@@ -8,6 +8,7 @@
 //! app stops asking for frames.
 
 use crate::art::{self, BAD, BRASS, BRASS_LIGHT, GLOW, OK, PAPER, PLUM, SKY, TEAL};
+use rayui::ffi::{self, Color, Vector2};
 use rayui::geom::Rect;
 use rayui::paint::Painter;
 use rayui::platform::fonts::Weight;
@@ -128,7 +129,7 @@ impl Effects {
             }
             // A puff of steam.
             for i in 0..6 {
-                let a = hash(i, 7) * 6.28;
+                let a = hash(i, 7) * std::f32::consts::TAU;
                 let d = t * (30.0 + hash(i, 8) * 40.0);
                 p.circle(r.cx() + a.cos() * d, r.y + r.h * 0.35 - t * 50.0 + a.sin() * d * 0.4, 8.0 + t * 14.0, alpha(PAPER, 0.25 * fade));
             }
@@ -186,6 +187,33 @@ impl Effects {
     }
 }
 
+/// Text centered on `(cx, cy)` scaled from a fixed `base_size` atlas so a zoom
+/// animation never rasterizes a fresh CJK font atlas per frame.
+#[allow(clippy::too_many_arguments)]
+fn text_center_scaled(p: &mut Painter, text: &str, cx: f32, cy: f32, base_size: f32, scale: f32, weight: Weight, c: Color) {
+    let c = if p.opacity >= 1.0 { c } else { alpha(c, p.opacity) };
+    if text.is_empty() || c.a == 0 || scale <= 0.0 {
+        return;
+    }
+    let draw_size = base_size * scale;
+    let w = p.measure(text, base_size, weight) * scale;
+    let x = cx - w / 2.0 + p.origin.0;
+    let y = cy - draw_size * p.fonts.midline(weight) + p.origin.1;
+    let px_size = (base_size * p.scale * p.dpi).round() as u32;
+    let font = p.fonts.face(weight, px_size);
+    let cs = if text.as_bytes().contains(&0) {
+        std::ffi::CString::new(text.bytes().filter(|&b| b != 0).collect::<Vec<_>>()).unwrap_or_default()
+    } else {
+        std::ffi::CString::new(text).unwrap_or_default()
+    };
+    let s = p.scale;
+    unsafe {
+        let px = (x * s * p.dpi).round() / p.dpi;
+        let py = (y * s * p.dpi).round() / p.dpi;
+        ffi::DrawTextEx(font, cs.as_ptr(), Vector2 { x: px, y: py }, draw_size * s, 0.0, c);
+    }
+}
+
 /// The round Q.E.D. stamp.
 pub fn stamp(p: &mut Painter, cx: f32, cy: f32, scale: f32, unit: f32, label: &str) {
     let r = 62.0 * unit * scale;
@@ -193,7 +221,7 @@ pub fn stamp(p: &mut Painter, cx: f32, cy: f32, scale: f32, unit: f32, label: &s
     p.ring(cx, cy, r - 6.0 * unit * scale, r, 0.0, 360.0, red);
     p.ring(cx, cy, r - 14.0 * unit * scale, r - 11.0 * unit * scale, 0.0, 360.0, red);
     p.rect_rot(cx, cy, r * 2.1, r * 0.62, -12.0, red);
-    p.text_center_scaled(label, cx, cy - 1.0 * unit, 34.0 * unit, scale, Weight::Display, PAPER);
+    text_center_scaled(p, label, cx, cy - 1.0 * unit, 34.0 * unit, scale, Weight::Display, PAPER);
     let _ = GLOW;
 }
 

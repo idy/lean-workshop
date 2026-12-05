@@ -34,6 +34,66 @@ pub fn speech_lines() -> usize {
     ((SPEECH_H - 20.0) / SPEECH_LINE).floor() as usize
 }
 
+/// Breaks `text` into lines no wider than `max_w`, keeping CJK closing
+/// punctuation off line starts.
+pub fn wrap_text(m: &mut dyn rayui::paint::Measure, text: &str, max_w: f32, size: f32, weight: Weight) -> Vec<String> {
+    let mut lines = Vec::new();
+    for para in text.split('\n') {
+        let mut tokens: Vec<String> = Vec::new();
+        let mut word = String::new();
+        for c in para.chars() {
+            if c.is_ascii_alphanumeric() || "'-./<>_@:,;!?)]}\"".contains(c) {
+                word.push(c);
+            } else if "，。！？、；：）」』》".contains(c) && (!word.is_empty() || !tokens.is_empty()) {
+                if !word.is_empty() {
+                    tokens.push(std::mem::take(&mut word));
+                }
+                tokens.last_mut().unwrap().push(c);
+            } else {
+                if !word.is_empty() {
+                    tokens.push(std::mem::take(&mut word));
+                }
+                tokens.push(c.to_string());
+            }
+        }
+        if !word.is_empty() {
+            tokens.push(word);
+        }
+        let tokens: Vec<String> = tokens
+            .into_iter()
+            .flat_map(|tok| {
+                if m.text_width(&tok, size, weight) <= max_w {
+                    return vec![tok];
+                }
+                let mut parts = vec![String::new()];
+                for c in tok.chars() {
+                    let last = parts.last_mut().unwrap();
+                    let mut next = last.clone();
+                    next.push(c);
+                    if !last.is_empty() && m.text_width(&next, size, weight) > max_w {
+                        parts.push(c.to_string());
+                    } else {
+                        *last = next;
+                    }
+                }
+                parts
+            })
+            .collect();
+        let mut line = String::new();
+        for tok in tokens {
+            let candidate = format!("{line}{tok}");
+            if !line.is_empty() && m.text_width(candidate.trim_end(), size, weight) > max_w {
+                lines.push(line.trim_end().to_string());
+                line = tok.trim_start().to_string();
+            } else {
+                line = candidate;
+            }
+        }
+        lines.push(line.trim_end().to_string());
+    }
+    lines
+}
+
 /// Breaks a line of code longer than `cols` characters at spaces, indenting what follows.
 pub fn wrap_code(line: &str, cols: usize) -> Vec<String> {
     let indent = line.chars().take_while(|c| *c == ' ').count();
@@ -153,7 +213,7 @@ pub fn draw_code(p: &mut Painter, r: Rect, lines: &[Line], max: usize, t: f64) {
     let skip = lines.len().saturating_sub(max);
     let mut y = r.y + PAD - 2.0;
     if skip > 0 {
-        p.text("⋮", r.x + PAD, y, MONO, Weight::Mono, c.faint);
+        crate::mono::text(p, "⋮", r.x + PAD, y, MONO, c.faint);
         y += MONO_LINE * 0.7;
     }
     for line in &lines[skip..] {
@@ -168,7 +228,7 @@ pub fn draw_code(p: &mut Painter, r: Rect, lines: &[Line], max: usize, t: f64) {
         }
         let mut x = r.x + PAD;
         for (text, style) in &line.parts {
-            let w = p.measure(text, MONO, Weight::Mono);
+            let w = crate::mono::measure(p, text, MONO);
             if let Style::Hole { filled, focused } = style {
                 let pad = 4.0;
                 let (hx, hy, hw, hh) = (x - pad, y - 1.0, w + pad * 2.0, MONO_LINE - 2.0);
@@ -182,7 +242,7 @@ pub fn draw_code(p: &mut Painter, r: Rect, lines: &[Line], max: usize, t: f64) {
                     dashed(p, hx, hy, hw, hh, BRASS);
                 }
             }
-            p.text(text, x, y + 2.0, MONO, Weight::Mono, style_color(*style));
+            crate::mono::text(p, text, x, y + 2.0, MONO, style_color(*style));
             x += w;
         }
         if line.mark == Mark::Current && ((t * 2.0) as i64) % 2 == 0 {
@@ -297,7 +357,7 @@ pub fn draw_goals(p: &mut Painter, r: Rect, goals: &[String], lang: Lang, solved
                     PAPER
                 };
                 let shown = if l == "⋯" && hidden > 0 { format!("⋯ +{hidden}") } else { l.clone() };
-                p.text(&shown, body.x + PAD, y, MONO, Weight::Mono, color);
+                crate::mono::text(p, &shown, body.x + PAD, y, MONO, color);
                 y += MONO_LINE;
             }
         }
@@ -318,7 +378,7 @@ pub fn card(label: String, focused_msg: Msg, refused: bool, lemma: bool) -> Elem
         p.rect(r.x, r.y, r.w, r.h, 12.0, bg);
         p.rect(r.x, r.y, 6.0, r.h, 3.0, if lemma { art::TEAL } else { BRASS });
         let fg = if s.disabled { c.faint } else { PAPER };
-        p.text_mid(&label, r.x + 22.0, r.cy(), MONO, Weight::Mono, fg);
+        crate::mono::text_mid(p, &label, r.x + 22.0, r.cy(), MONO, fg);
     })
     .size(Size::Fixed(width), Size::Fixed(54.0))
     .on_press(focused_msg)
@@ -344,7 +404,7 @@ pub fn speech(text: String, mood: art::Mood, look: f32) -> Element<Msg> {
         let x = r.x + SPEECH_FACE + 26.0;
         let size = SPEECH_SIZE;
         let line = SPEECH_LINE;
-        let lines = p.wrap(&text, w, size, Weight::Regular);
+        let lines = wrap_text(p, &text, w, size, Weight::Regular);
         let max = speech_lines().min(((r.h - 20.0) / line).floor().max(1.0) as usize);
         let mut y = r.y + 12.0;
         for (i, l) in lines.iter().enumerate().take(max) {
@@ -364,7 +424,7 @@ pub fn draw_badge(p: &mut Painter, x: f32, cy: f32, ok: Option<bool>, text: &str
         None => (rgb(0x8f8574), "·"),
     };
     p.circle(x + size * 0.45, cy, size * 0.45, alpha(c, 0.25));
-    p.text_center(mark, x + size * 0.45, cy, size * 0.8, Weight::Mono, c);
+    crate::mono::text_center(p, mark, x + size * 0.45, cy, size * 0.8, c);
     let _ = INK;
     p.text_mid(text, x + size * 1.15, cy, size, Weight::Regular, PAPER) + size * 1.15
 }
@@ -372,6 +432,19 @@ pub fn draw_badge(p: &mut Painter, x: f32, cy: f32, ok: Option<bool>, text: &str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    struct Mono;
+    impl rayui::paint::Measure for Mono {
+        fn text_width(&mut self, text: &str, size: f32, _: Weight) -> f32 {
+            text.chars().count() as f32 * size * 0.5
+        }
+    }
+
+    #[test]
+    fn cjk_closing_punctuation_never_starts_a_line() {
+        let lines = wrap_text(&mut Mono, "你好世界。再见", 20.0, 10.0, Weight::Regular);
+        assert_eq!(lines, ["你好世", "界。再见"]);
+    }
 
     #[test]
     fn keywords_are_highlighted() {

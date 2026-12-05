@@ -77,7 +77,7 @@ pub fn exhibit(g: &Game) -> Page<Msg> {
         p.text_center(&progress_label, r.right() - 8.0 - w / 2.0, r.y + 24.0, 22.0, Weight::Bold, PAPER);
         if let Some(core) = &core {
             let label = format!("{core_label} {core}");
-            p.text_right(&label, r.right() - 14.0, r.bottom() - 20.0, 20.0, Weight::Mono, rgb(0x8f8574));
+            crate::mono::text_right(p, &label, r.right() - 14.0, r.bottom() - 20.0, 20.0, rgb(0x8f8574));
         }
     })
     .fill()
@@ -109,7 +109,7 @@ pub fn exhibit(g: &Game) -> Page<Msg> {
                 let join = ((at - 3.0) / (total as f32 - 3.0)).clamp(0.0, 1.0);
                 art::staircases(p, inner.x, inner.y, inner.w, inner.h * 0.86, 4, join);
                 let caption = if join >= 1.0 { "2 · (1+2+3+4) = 4 × 5" } else { "1+2+3+4" };
-                p.text_center(caption, inner.cx(), inner.bottom() - 16.0, 24.0, Weight::Mono, PAPER);
+                crate::mono::text_center(p, caption, inner.cx(), inner.bottom() - 16.0, 24.0, PAPER);
             }
             Some("barber") => art::barber(p, inner.x, inner.y, inner.w, inner.h, step, now),
             _ => {

@@ -31,7 +31,7 @@ fn icon(p: &mut Painter, r: rayui::geom::Rect, t: f64) {
     art::gear(p, cx - s * 0.3, cy - s * 0.2, s * 0.1, 8, 0.5, alpha(BRASS_DARK, 0.8));
     art::kaka(p, cx, cy + s * 0.06, s * 0.62, 0.3, Mood::Happy, 0.0);
     // The turnstile ⊢ on Kaka's chest plate.
-    p.text_center("⊢", cx, cy + s * 0.2, s * 0.13, Weight::Mono, BRASS_LIGHT);
+    crate::mono::text_center(p, "⊢", cx, cy + s * 0.2, s * 0.13, BRASS_LIGHT);
     let _ = t;
 }
 
