@@ -6,9 +6,9 @@ All art in Lean Workshop (Kaka, the machines, the map, the museum's pictures, th
 
 | Font | Author | Source | License | Version |
 | --- | --- | --- | --- | --- |
-| Inter Regular, SemiBold | Rasmus Andersson | via [rayui v0.4.1](https://github.com/gizlet/rayui/tree/v0.4.1/fonts) | SIL OFL 1.1 (`Inter-OFL.txt`) | as in rayui v0.4.1 |
-| Space Grotesk Bold | Florian Karsten | via rayui v0.4.1 | SIL OFL 1.1 (`SpaceGrotesk-OFL.txt`) | as in rayui v0.4.1 |
-| Droid Sans Fallback | Google | via rayui v0.4.1 | Apache 2.0 (`DroidSansFallback-LICENSE.txt`) | as in rayui v0.4.1 |
+| Inter Regular, SemiBold | Rasmus Andersson | via [rayui v0.5.0](https://github.com/gizlet/rayui/tree/v0.5.0/fonts) | SIL OFL 1.1 (`Inter-OFL.txt`) | as in rayui v0.5.0 |
+| Space Grotesk Bold | Florian Karsten | via rayui v0.5.0 | SIL OFL 1.1 (`SpaceGrotesk-OFL.txt`) | as in rayui v0.5.0 |
+| Droid Sans Fallback | Google | via rayui v0.5.0 | Apache 2.0 (`DroidSansFallback-LICENSE.txt`) | as in rayui v0.5.0 |
 | JuliaMono Medium, subset | cormullion | [github.com/cormullion/juliamono](https://github.com/cormullion/juliamono/releases/tag/v0.63.2) | SIL OFL 1.1 (`fonts/JuliaMono-OFL.txt`) | v0.63.2, downloaded 2026-12-01 |
 
 Gizlet Sans Regular and Bold are supplied by the Runtime through `GIZLET_FONT_DIR`. The app packages carry the bundled fallback faces and JuliaMono.
@@ -17,5 +17,5 @@ JuliaMono was subset with fonttools `pyftsubset` to Latin, Greek, arrows, mathem
 
 ## Code
 
-- UI and controls use upstream [gizlet/rayui v0.4.1](https://github.com/gizlet/rayui/tree/v0.4.1) and [gizlet/device-input v1.4.2](https://github.com/gizlet/device-input/tree/v1.4.2), MIT.
+- UI and controls use upstream [gizlet/rayui v0.5.0](https://github.com/gizlet/rayui/tree/v0.5.0) and [gizlet/device-input v2.0.0](https://github.com/gizlet/device-input/tree/v2.0.0), MIT.
 - `scripts/package.sh`, `scripts/pack.py`, `scripts/zig-cc`, `scripts/msvc-static-crt.cmake`, `.cargo/config.toml`: adapted from [gizlet/models-viewer](https://github.com/gizlet/models-viewer) and [gizlet/overeaten](https://github.com/gizlet/overeaten), MIT, Copyright (c) 2026 gizlet.
